@@ -199,3 +199,34 @@ F-9 is **qualified acceptance of a limitation**, **not a statement that citation
 **Version and status boundaries:** PA-22 authorises a **draft, two-file documentation-only PR** amending this erratum and the policy, plus independent exact-diff review. It **does not approve the revised policy**, approve PA-12a, authorise merging this draft PR into `main`, or grant RC2 engineering, fixture registration, live-run, tag, deployment, transfer or Gate A passage. The revised policy's approval status must be set **only by a later, separate Protocol Authority determination referencing its final exact SHA-256**; the policy does not self-certify approval. Both the prior policy hash above and the prospective new policy version must remain distinguishable.
 
 **Related operational boundaries:** Before the first eligible internal live RC2 run, record a private incident-contact route/handling arrangement, fixture and prohibited-input checks, provider/service configuration when externally hosted services are used, restricted storage/custodian and retention review details. Approved policy version/decision must be referenced by transfer artefacts. Browser-held API-key exposure is a separate risk, not solved by this policy. PA-12a and formal validation-protocol adoption are separate decisions. Phase A deterministic engineering remains possible **only with separate engineering authorisation**, without awaiting PA-12a; fixture registration and Phase B live evaluation remain gated.
+
+---
+
+## 12. Decision 7 — prospective engineering delegation and PR #98 chronology (29 November 2026)
+
+**Authority and effective date:** The Protocol Authority approved Decision 7 on **29 November 2026** with the ten conditions below. It applies **prospectively from that date**. It does not retrospectively alter PA-24 or authorise any previously unauthorised work or merge. This section is a **dated addendum**, not a rewrite of PA-01–PA-12a or the 22 November historical record.
+
+### Decision 7 — binding delegation boundaries
+
+1. **Corrections without repeated approval:** Within a previously authorised engineering scope, ChatGPT may implement and test corrections arising from independent review without seeking a fresh Protocol Authority decision per correction.
+2. **Independent review:** Claude must review each revised head and supporting evidence **before a merge decision**.
+3. **Two-round stop:** A scope may undergo **at most two independent review rounds**, after which it returns to the Protocol Authority regardless of status.
+4. **Tests are acceptance criteria:** Weakening, removing or loosening any existing test or acceptance check requires express Protocol Authority approval.
+5. **Scope defined by touched files:** Any change outside authorised paths is a scope expansion requiring express approval. Changes to shared parsers, provenance, export, verifier, instructions or CI require express approval regardless of apparent relevance.
+6. **Audit trail:** Each correction commit cites its review finding ID. The PR description identifies every finding and its disposition.
+7. **Reviewer disputes:** If ChatGPT disputes Claude's finding, the disagreement is escalated to the Protocol Authority, not resolved between the two AI systems.
+8. **Reserved decisions:** Merges, freezes, release tags, fixture registrations, live evaluations, Gate A passage and changes to criteria or governance controls remain Protocol Authority decisions.
+9. **Stop does not equal acceptance:** Residual defects are documented and evaluated against the relevant Gate A criterion. Recording a limitation does not, by itself, make it acceptable.
+10. **Prospective effect:** Decision 7 applies **from 29 November 2026**. PA-24 is not rewritten.
+
+**PA-27 authorised-path interpretation:** For any remaining work under PA-27, changes are limited to the five dashboard list builders in `src/runtime/dashboard-integrity.js`, their corresponding `App_FINAL.jsx` display paths, `test/verify-rc2-dashboard-integrity.js`, and the L-29 entry in `docs/LIMITATIONS_REGISTER.md`. Reading declarations in `epistemic.md` or `probe.md` is allowed; changing either instruction file is not. This addendum is documentary only; it does not grant new engineering scope.
+
+### PR #98 — retrospective engineering review and order-of-events disclosure
+
+- **Verified repository merge:** PR #98 was merged on **29 November 2026** at `83ac25632e179ea387514a56a7dacb68c3516c5e`. The first parent was `8ee3c83e54434d13a2f1157f8743b296a6d6b8e7` and second parent was the exact submitted head `79e80487fb3b122f7a0c5c5c4117a408bdd47552`. GitHub also reports successful post-merge CI. These are repository-observed facts.
+- **Deviation:** The exact final head `79e8048` **was merged before independent review of that head**. This breached the intended review-before-merge sequence. The Protocol Authority states this out-of-order merge occurred **before Decision 7 took effect**. Do not present the later review as contemporaneous or retrospectively compliant with a pre-merge review requirement.
+- **Retrospective assessment, 29 November:** The Protocol Authority reports that Claude subsequently conducted an independent retrospective review and that **every previously specified RC1 replay acceptance check passed**: Epistemic Gaps **7 findings and one group label**, with no Coverage Impact or Epistemic Health Score leakage and collapsed count 7; Overconfidence Flags **4**, each Director heading joined with its explanation and collapsed count 4; What the Board Missed **7 findings and one absent-Director label**, with the Innovation & Improvement benefit case and collapsed count 7; Reasoning Gaps **4**; Unresolved Tensions **4**, including the benefit-side safety case. **Evidence qualification:** The restricted RC1 replay materials and Claude's local review report are not included in this public PR; this statement records the Protocol Authority's attestation, not an independent re-execution by the author of this addendum.
+- **Limitations status:** L-29 is **remediated in code (PR #98, merge `83ac256`); pending RC2 validation**. An RC1 replay (historically ineligible for the synthetic transfer study) establishes bounded regression evidence only. It does not establish eligible RC2 integration evidence, full browser walkthrough or Gate A Criterion 7 acceptance.
+- **Disclosure and control boundary:** Retrospective success does not erase the timing deviation. This documentation PR does not authorise a new merge of engineering code, fixture registration, live run, freeze, tag, deployment, final limitations-register acceptance, or Gate A PASS.
+
+**Authorship and authority separation:** Documentation prepared with ChatGPT assistance. The 29 November approval and retrospective-review account are attributed to the Protocol Authority. No independent replay evidence is published or invented here.
