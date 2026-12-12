@@ -359,6 +359,8 @@ Checked and not classified as affected: `DR-20260308-225832-9f3c90` (0 / 2 / 2) 
 
 **Transfer implication:** Surface Map and Probe now receive the same dominant signal in every run from `7649eb4`. Runs before that commit with tied counts remain subject to the containment above. The tie and no-signal outputs are policy-dependent and should be reported with the full signal counts.
 
+**12 December 2026 — D3 (Protocol Authority):** The approved aggregate semantics are a unique highest valid signal count → that signal; a positive tie for highest → MIXED; zero valid signals → UNKNOWN. NOT APPLICABLE and undefined remain separately counted. MIXED calls for examination of competing pathways; UNKNOWN calls for examination of missing or unusable coverage. These are descriptive analytical states, not decisions. Current code remains as historically characterised above; L-18 is PARTIALLY REMEDIATED pending separately authorised implementation, instruction compatibility and candidate evidence. See `docs/GATE_A_RC2_SCOPE_DECISIONS_2026-12-12.md`.
+
 ---
 
 ## L-19 — Authority detector exempts clauses ending in a question mark
@@ -442,6 +444,8 @@ The second is not a function of the first. A single HALT among thirteen Director
 **Closure evidence:** A documented Protocol Authority decision on how disagreement and non-aggregable constraints are represented in the Governance Record. Closure does not require a change to the dominant-signal algorithm, and no numerical threshold for a split state is prescribed by this entry. Any representation change that follows is a separate implementation PR with its own fixtures.
 
 **Transfer implication:** The dominant signal summarises a distribution; it is not a decision, a vote or a constraint assessment.
+
+**12 December 2026 — D4 (Protocol Authority):** Distinguish signal distribution, material disagreement and potentially non-aggregable constraints. A HALT signal alone does not establish a blocking constraint, and numerical convergence does not dispose of one. Human judgement remains decisive. Require full counts and accessible dissent/constraint examination alongside the dominant signal. Status remains OPEN pending actual operator-facing representation and Criterion 7 evidence. Additional UI implementation is required before RC2 if existing representation/disclosure is inadequate, and requires separate scope authority.
 
 ---
 
@@ -666,6 +670,19 @@ The independent replay of RC1 established a specific consequential instance: **f
 
 ---
 
+## L-30 — Deterministic Governance Brief fallback can omit consequential findings
+
+**Classification:** Information preservation / downstream reasoning and governance presentation.
+**Status:** OPEN — source-verified; remediation conditionally deferred to RC3 under D5, subject to RC2 evidence and Protocol Authority disposition.
+**Component and evidence:** `src/runtime/governance-compression.js` at `49648045cc647fbf06636ccc89447447169338d8`, deterministicDirectorBrief (lines 67–85), deterministicSynthesisBrief (148–158), formatBriefForSynthesis (200–218); `src/runtime/compression-provenance.js` (makeCompressionEvent); `src/pipeline.js` (Director brief inputs to synthesis).
+**Limitation:** Director fallback caps deduplicated prerequisites/non-negotiable conditions, critical risks and assumptions at 8; regulatory blockers at 8; view-change triggers at 6; discussion prompts at 5 and benefit/exposure lists at 4. Synthesis fallback caps discussion prompts at 5, benefit/exposure lists at 4 and non-negotiable conditions at 8. A deterministic fallback marker/reason is captured, but omitted items and their counts are not separately enumerated. Source inspection establishes the caps, not that truncation occurred in an eligible RC2 run.
+**Consequence:** Director fallback supplies technical fields to subsequent synthesis; omitted evidence or conditions may therefore narrow downstream reasoning. Synthesis fallback is board-readable extraction and can omit decision-relevant material from presentation. This is distinct from L-29 dashboard display caps.
+**Interim control (D6):** Enumerate all captured fallback events, including failed/empty-source cases. Identify the parent stage and event; retrieve the corresponding exact source artefact, verify its SHA-256 against `source_output_sha256`, and compare eligible extracted source items to the retained selected `final_response`. Account for grouping and deduplication; record counts, omitted content and significance, including potential constraints. The event has a source hash, not a complete separate source copy. If no fallback is observed in a verified complete export, record NOT EXERCISED, not resolved. Missing/unverifiable source or incomplete inventory is BLOCKED. Escalate consequential loss to the Protocol Authority against applicable Gate A criteria, particularly 3, 6 and 7. Disclosure alone does not establish acceptability.
+**Closure evidence:** Separately authorised remediation, above-cap deterministic fixtures and negative controls, independent review of exact head, and appropriate candidate validation of information preservation and actual operator disclosure. No RC2 remediation or closure is implied.
+**Transfer implication:** Do not interpret a compressed brief as exhaustive; inspect the verified full source and record any decision-relevant omission before reliance.
+
+---
+
 ## Pre-pilot verification versus pilot human-factors evaluation
 
 **Pre-pilot technical checks:** (1) Track an npm-generated `package-lock.json`, use `npm ci` from a clean clone and record an unmodified-tree provenance build; (2) complete the actual synthetic Governance capture/export integration check and its CLI verification, acknowledging L-09; (3) demonstrate in the actual UI that L-01/L-02/L-08/L-11 disclosures are visible, unambiguous and readily accessible; and (4) update the canonical register and evidence record. These checks do **not** constitute Gate A acceptance.
@@ -702,4 +719,4 @@ Outstanding verification and update triggers before Gate A exit:
 - **Operator transfer:** Any missing operational knowledge discovered while drafting the Gate B Operator Guide or in the stranger test must be logged and assessed; Gate B findings must not be retrospectively described as Gate A validation.
 - **UI disclosure:** Verify that the transfer-facing limitations are intelligible and accessible in the actual UI; this register alone does not establish UI disclosure.
 
-**Protocol Authority review questions:** Are L-01–L-29 accurately characterised? Are there documented, evidenced omissions? Which open items are transfer blockers versus accepted limitations? Do not mark the register or Gate A exit COMPLETE before these questions are disposed of.
+**Protocol Authority review questions:** Are L-01–L-30 accurately characterised? Are there documented, evidenced omissions? Which open items are transfer blockers versus accepted limitations? Do not mark the register or Gate A exit COMPLETE before these questions are disposed of.

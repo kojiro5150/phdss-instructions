@@ -82,6 +82,17 @@ This checklist prevents completion of the six remediation items from being confu
 
 ---
 
+### 3.2 Protocol Authority dispositions — 12 December 2026
+
+D1, D2, D3, D4, D5, D6 and D15 are approved; see `docs/GATE_A_RC2_SCOPE_DECISIONS_2026-12-12.md` for the full record and boundaries. Criteria remain unchanged.
+
+- Criteria 2 and 5: independently verified local tagged build is the accepted Gate A evidence route; verify actual execution provenance and per-file instruction resolution. Separate hosted deployment verification is required before external transfer. Use clean `npm ci` at the exact tag and independently repeat or verify the unmodified validation. Current CI is not evidence of lockfile-enforced installation; CI changes deferred unless separately authorised after a material problem.
+- Criterion 3: L-18 semantics approved, not yet implemented on main; L-21 representation principle approved, operator disclosure evidence pending; register L-30 with the D6 source/hash/compressed-response comparison. No fallback is NOT EXERCISED; unavailable evidence is BLOCKED. Consequential omissions require Protocol Authority disposition, not automatic acceptance.
+- Criterion 7: demonstrate accessible signal distribution, disagreement and constraint examination, plus F-9 evidence control. Additional L-21 implementation requires a separate scope if the existing disclosure is inadequate.
+- RC2-E01 and RC2-D01 are separately authorised draft PR scopes only. Instruction files/pin routing, further L-21 UI changes, L-30 remediation, validation-protocol adoption, merge, freeze, tag, deployment, fixture registration, live run and Gate A determination remain separately reserved.
+
+---
+
 ## 4. Policy boundaries, external runs and evidence publication
 
 The PA-12 review must identify and record unresolved implementation requirements. For an **internal fully synthetic RC2 evaluation**, these include all prospective fixture and prohibited-data checks, build/instruction/evidence settings, restricted storage, custodian and retention. Before the **first external run**, the handling and incident procedure, contacts, access, retention/deletion-review rules, service/provider configurations and sharing/publication requirements must be established. A de-identified-data study needs its **own separately governed protocol and prospective eligibility determination**; it is not covered by the internal synthetic RC2 permission. Neither external/de-identified requirement automatically blocks internal fully synthetic RC2 testing, once PA-12a and its internal-run conditions are satisfied.
