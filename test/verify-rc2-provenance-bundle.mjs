@@ -1,6 +1,7 @@
 // Entirely invented RC2 structural fixtures; NOT derived from RC1.
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import fs from "node:fs";
 import {makeCompressionEvent,compressionEventRef} from "../src/runtime/compression-provenance.js";
 import {compressDirectorOutput,compressSynthesisOutput} from "../src/runtime/governance-compression.js";
 import {validDirectorBrief} from "./fixtures/governance-record-contracts.js";
@@ -11,6 +12,7 @@ import {verifyGovernanceBundle} from "../scripts/verify-governance-bundle.mjs";
 const sha=x=>crypto.createHash("sha256").update(Buffer.from(String(x),"utf8")).digest("hex");
 const lived="94c5851146d849957af9610935a85f674c6ab05d";
 const base="22b662999e01462fc4008446885a38df2cf735ad";
+const synthesisPin="4ef27e91546aad3dd52db27e186233011c6f9230";
 const files={systems:"systems.md",safety:"safety.md",equity:"equity.md",lived:"lived.md",digital:"digital.md",surfacemap:"surfacemap.md",epistemic:"epistemic.md",meta:"meta.md",reality:"reality.md",probe:"probe.md",stress:"stress.md",chair:"chair.md",comparator:"comparator.md"};
 const stageToKey={surface_map:"surfacemap",epistemic_audit:"epistemic",cross_domain_tension_analysis:"meta",reality_anchor:"reality",adversarial_probe:"probe",stress_test:"stress",chair:"chair",comparator:"comparator"};
 const all=["systems","economics","behaviour","policy","equity","lived","digital","ethics","sovereignty","safety","physics","measurement","innovation"];
@@ -18,12 +20,13 @@ const active=["systems","safety","equity","lived","digital"];
 const synthesis=["surface_map","epistemic_audit","cross_domain_tension_analysis","reality_anchor","adversarial_probe","stress_test","chair","comparator"];
 const stageIds=[...active.map(x=>"director:"+x),...synthesis];
 const decision="Should a public health service deploy an AI tool?";
-const commitFor=file=>file==="lived.md"?lived:base;
+const commitFor=file=>file==="lived.md"?lived:(file==="surfacemap.md"||file==="probe.md")?synthesisPin:base;
 const urlFor=file=>"https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+commitFor(file)+"/"+file;
+const fixtureSource=file=>file==="surfacemap.md"||file==="probe.md"?fs.readFileSync(file,"utf8"):"INSTRUCTION "+file+"\n";
 const sourceLoader=async(commit,file)=>{
   // Deliberately return identical bytes regardless of commit to catch false source attribution.
   if(!commit||!Object.values(files).includes(file))throw Error("unavailable");
-  return "INSTRUCTION "+file+"\n";
+  return fixtureSource(file);
 };
 function makeStage(id){
   const key=id.startsWith("director:")?id.slice(9):stageToKey[id];
@@ -33,7 +36,7 @@ function makeStage(id){
     director_id:id.startsWith("director:")?key:null,
     captured_at:"2026-11-22T00:00:00.000Z",deployment_commit:"rc2-test-build",
     instruction_commit:lived,instruction_files:[file],instruction_normalization_version:"trim_v1",
-    instruction_runtime_sha256:[sha(("INSTRUCTION "+file+"\n").trim())],
+    instruction_runtime_sha256:[sha(fixtureSource(file).trim())],
     instruction_source_commits:[commitFor(file)],instruction_source_urls:[urlFor(file)],
     model:"claude-sonnet-4-6",model_settings:{max_tokens:16000,temperature:0.8,auto_continue:true},
     web_search:false,system_prompt:sys,system_prompt_sha256:sha(sys),user_message:user,user_message_sha256:sha(user),
@@ -120,6 +123,30 @@ await invalid("same bytes, wrong source commit",mutate(b=>{
   b.files["manifest.json"].instruction_sources.systems.url=r.instruction_source_urls[0];
   refreshInventory(b);
 }),/source commit attribution mismatch/);
+// The current verifier must reject the old pin even if returned bytes are equal.
+// Historical verification uses an explicit externally established source policy.
+const historical=mutate(b=>{
+  for(const [stage,key] of [["surface_map","surfacemap"],["adversarial_probe","probe"]]){
+    const record=b.files["stages/"+stage+".json"];
+    record.instruction_source_commits[0]=base;
+    record.instruction_source_urls[0]="https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+base+"/"+key+".md";
+    b.files["manifest.json"].instruction_sources[key].commit=base;
+    b.files["manifest.json"].instruction_sources[key].url=record.instruction_source_urls[0];
+  }
+  refreshInventory(b);
+});
+await invalid("same bytes at superseded pins",historical,/source commit attribution mismatch/);
+const historicalProof=await verifyGovernanceBundle({bundle:historical,sourceLoader,expectedDeployment:"rc2-test-build",expectedInstructionSources:{"surfacemap.md":base,"probe.md":base}});
+assert.equal(historicalProof.status,"VALID",JSON.stringify(historicalProof.errors));
+const badNewPin=mutate(b=>{
+  const record=b.files["stages/surface_map.json"];
+  record.instruction_source_commits[0]=lived;
+  record.instruction_source_urls[0]="https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+lived+"/surfacemap.md";
+  b.files["manifest.json"].instruction_sources.surfacemap.commit=lived;
+  b.files["manifest.json"].instruction_sources.surfacemap.url=record.instruction_source_urls[0];
+  refreshInventory(b);
+});
+await invalid("same bytes at wrong new synthesis pin",badNewPin,/source commit attribution mismatch/);
 await invalid("missing selected brief",mutate(b=>{
   b.files["manifest.json"].compression_results=b.files["manifest.json"].compression_results.filter(x=>x.parent_stage_id!=="chair");
   refreshInventory(b);
@@ -131,7 +158,7 @@ await invalid("wrong selected brief",mutate(b=>{
 // The actual model-facing compressor must record request BEFORE each invocation.
 const observed=[];
 let modelCalls=0;
-const brief=await compressDirectorOutput("Safety","Synthetic complete Director analysis",{
+const brief=await compressDirectorOutput("Safety","Synthetic complete Director analysis.\n**Recommendation Signal**: HALT — synthetic rationale.",{
   stageId:"safety",
   apiCallImpl:async function(){modelCalls++;return {text:modelCalls===1?"{}":JSON.stringify(validDirectorBrief)};},
   onCompressionProvenance:async event=>{observed.push(event);}

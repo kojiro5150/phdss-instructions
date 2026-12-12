@@ -276,6 +276,8 @@ Housing-policy and geopolitical runs were used to examine structural transfer of
 
 **Residual source-confidence boundaries:** The Governance verifier retains **hardcoded expected source pins** (with an override), so future authorised pin changes require coordinated verifier review; the runtime retrieves through jsDelivr while independent source checks read raw GitHub, with equivalence supported by a **time-bounded operator check**, not ongoing code-enforced fetch equivalence. Per-file commit attribution in PR #96 is accepted as a code remediation but does not establish provider-origin attestation, a new deployment identity or independently monitored CDN equivalence. The separately scoped Advisory provenance surface must not be assumed to have acquired all Governance v3 guarantees solely from this repair.
 
+**12 December 2026 — RC2-E02 draft:** Surface Map and Probe use dedicated immutable source `4ef27e91546aad3dd52db27e186233011c6f9230`; the other nineteen instruction source identities remain unchanged (Lived Experience at its existing v2 pin, eighteen at baseline). The verifier checks the expected per-file source commit independently of manifest claims and supports explicit historical source expectations. This is a draft implementation; actual CDN resolution, eligible RC2 provenance and independent review remain outstanding.
+
 ---
 
 ## L-15 — Analytical reproducibility: consequential-field stability unmeasured
@@ -472,6 +474,8 @@ The second is not a function of the first. A single HALT among thirteen Director
 **Implementation:** Separate PR. Not authorised by this register change.
 
 **Transfer implication:** The Probe's direction is reliable as an input, not as a property of its output.
+
+**12 December 2026 — RC2-E02 draft:** The immutable Probe instruction and runtime-supplied focus implement approved distribution-sensitive challenge direction, including MIXED and UNKNOWN. This is prompt construction, not output-direction enforcement. L-22 remains OPEN; its existing negative characterisation is retained.
 
 ---
 

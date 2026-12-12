@@ -12,7 +12,10 @@ const ECON=["budget","cost","savings","affordability","efficiency","return on in
 
 const PIN_LIVED="94c5851146d849957af9610935a85f674c6ab05d";
 const PIN_BASELINE="22b662999e01462fc4008446885a38df2cf735ad";
-const expectedSourceForFile=(file,overrides)=>overrides&&overrides[file]||((file==="lived.md")?PIN_LIVED:PIN_BASELINE);
+const PIN_D3_SYNTHESIS="4ef27e91546aad3dd52db27e186233011c6f9230";
+// Overrides are independently supplied by the caller for historical verification,
+// never inferred from the manifest. Default policy is the current E02 pins.
+const expectedSourceForFile=(file,overrides)=>overrides&&overrides[file]||((file==="lived.md")?PIN_LIVED:(file==="surfacemap.md"||file==="probe.md")?PIN_D3_SYNTHESIS:PIN_BASELINE);
 const sha=v=>crypto.createHash("sha256").update(Buffer.from(String(v??""),"utf8")).digest("hex");
 const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
 function adaptive(text){const s=String(text||"").toLowerCase();if(AI.some(k=>s.includes(k)))return"digital";const d=DIGITAL.some(k=>s.includes(k));const e=ECON.some(k=>s.includes(k));if(d&&e)return"economics";if(d)return"digital";if(POLICY.some(k=>s.includes(k)))return"policy";if(e)return"economics";return"behaviour";}

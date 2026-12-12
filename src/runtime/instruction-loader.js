@@ -2,6 +2,8 @@
 // INSTRUCTION_COMMIT identifies the Lived Experience advisory instruction in sidecars.
 export const INSTRUCTION_COMMIT = "94c5851146d849957af9610935a85f674c6ab05d";
 export const BASELINE_INSTRUCTION_COMMIT = "22b662999e01462fc4008446885a38df2cf735ad";
+// E02: only the Surface Map and Probe use this dedicated immutable source.
+export const D3_SYNTHESIS_INSTRUCTION_COMMIT = "4ef27e91546aad3dd52db27e186233011c6f9230";
 export const GITHUB_BASE = "https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+BASELINE_INSTRUCTION_COMMIT+"/";
 export const LIVED_GITHUB_BASE = "https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+INSTRUCTION_COMMIT+"/";
 
@@ -39,11 +41,13 @@ function runtimeFetch(fetchImpl) {
 
 export function instructionSourceCommit(key) {
   if (!Object.prototype.hasOwnProperty.call(INSTRUCTION_FILES,key)) throw new Error("unknown instruction key: "+key);
-  return key==="lived"?INSTRUCTION_COMMIT:BASELINE_INSTRUCTION_COMMIT;
+  if(key==="lived") return INSTRUCTION_COMMIT;
+  if(key==="surfacemap"||key==="probe") return D3_SYNTHESIS_INSTRUCTION_COMMIT;
+  return BASELINE_INSTRUCTION_COMMIT;
 }
 
 export function instructionSourceUrl(key) {
-  return (key==="lived"?LIVED_GITHUB_BASE:GITHUB_BASE)+INSTRUCTION_FILES[key];
+  return "https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+instructionSourceCommit(key)+"/"+INSTRUCTION_FILES[key];
 }
 
 export async function fetchInstructionFile(key, fetchImpl) {
