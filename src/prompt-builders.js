@@ -171,7 +171,11 @@ export function surfaceMapperSystem(analysisMode, activeDirectors, instructions,
     const countData="\n\nUse the authoritative signal counts and exact aggregate supplied in the request. Do not recount from compressed briefs."
       +(aggregateSignal?" Aggregate supplied: "+aggregateSignal+".":"")
       +(isFullMode&&activeCount!==DIRECTORS.length?" FULL coverage is partial; apply the PRELIMINARY format.":"");
-    return prefix.replace("{ACTIVE_STRUCTURE}",selectedStructure)+"\n\n"+cov+countData;
+    // Pinned caller contract: interpret supplied counts without recounting.
+    // FULL-mode analytical requirements apply even when coverage is partial.
+    const authoritativeAnalysis="\n\nSIGNAL ANALYSIS INSTRUCTIONS (authoritative distribution):\n1. Report and interpret the supplied exact counts; never recount from compressed briefs.\n2. Do not infer or project signals for absent Directors or UNDEFINED results.\n3. Distinguish numerical convergence from material disagreement and potentially non-aggregable constraints; do not infer a decision or constraint status from a count."
+      +(isFullMode?"\n4. Note whether HALT signals cluster in a single domain type or span diverse domains.\n5. Identify the two or three most governance-consequential Director signals.":"\n4. Identify the governance-consequential Director signals, preserving limitations of the received coverage.");
+    return prefix.replace("{ACTIVE_STRUCTURE}",selectedStructure)+"\n\n"+cov+countData+authoritativeAnalysis;
   }
   // Missing-instruction fallback is not evidence of pinned instruction execution.
   // Retain a coherent five-state fallback for runtime calls.

@@ -29,7 +29,7 @@ export function extractDirectorSignal(output) {
 // undefined are separately tracked but are not valid signals.
 export function dominantSignalFromCounts(proceed, caution, halt) {
   const counts = [proceed, caution, halt];
-  if (!counts.every(count => Number.isSafeInteger(count) && count >= 0)) return "UNKNOWN";
+  if (!counts.every(count => Number.isSafeInteger(count) && count >= 0)) throw new RangeError("Signal counts must be nonnegative safe integers");
   const max = Math.max(...counts);
   if (max === 0) return "UNKNOWN";
   if (counts.filter(count => count === max).length > 1) return "MIXED";

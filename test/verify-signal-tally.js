@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 
 import {
   extractDirectorSignal,
@@ -51,10 +52,37 @@ await check("E03 preserves distinct source signal states",async function(){
   assert.deepStrictEqual({...t},{proceed:0,caution:0,halt:0,notApplicable:1,undefinedCount:2,total:3,dominant:"UNKNOWN"});
 });
 
+await check("E05 dashboard and Director card use authoritative source classification",async function(){
+  const app=fs.readFileSync("App_FINAL.jsx","utf8");
+  assert.match(app,/import \{ classifyDirectorSignal \} from "\.\/src\/signal-tally\.js"/);
+  // Exercise the actual signal extraction portions of the UI without JSX.
+  const dashboardStart=app.indexOf("  var signals = active.map(function(d){",app.indexOf("function parseDashboard("));
+  const dashboardEnd=app.indexOf("\n  });",dashboardStart)+6;
+  const cardStart=app.indexOf("  var signal = ",app.indexOf("function DirectorCard("));
+  const cardEnd=app.indexOf("  var isFailed",cardStart);
+  assert.ok(dashboardStart>=0&&dashboardEnd>dashboardStart&&cardStart>=0&&cardEnd>cardStart);
+  const dashboard=Function("active","dirOutputs","classifyDirectorSignal","extractBulletLines",app.slice(dashboardStart,dashboardEnd)+"\nreturn signals;"); 
+  const card=Function("output","classifyDirectorSignal",app.slice(cardStart,cardEnd)+"\nreturn signal;");
+  const cases=[
+    [directorOutput("PROCEED"),"PROCEED"],[directorOutput("CAUTION"),"CAUTION"],[directorOutput("HALT"),"HALT"],
+    [NOT_APPLICABLE_OUTPUT,"NOT APPLICABLE"],["[Director failed: timeout]","FAILED"],
+    ["Useful analysis","UNDEFINED"],["**Recommendation Signal**: PROCEED with conditions","UNDEFINED"],
+    ["**Recommendation Signal**: CAUTION (conditional…)","UNDEFINED"],["**Recommendation Signal**: CAUTION/HALT","UNDEFINED"],
+    ["An unrelated NOT APPLICABLE example","UNDEFINED"],["**Recommendation Signal**: NOT HALT","UNDEFINED"]
+  ];
+  for(const [output,expected] of cases){
+    assert.equal(classifyDirectorSignal(output),expected);
+    assert.equal(dashboard([{id:"x"}],{x:output},classifyDirectorSignal,()=>[])[0].signal,expected);
+    assert.equal(card(output,classifyDirectorSignal),expected);
+  }
+  assert.equal(dashboard([{id:"x"}],{},classifyDirectorSignal,()=>[])[0].signal,"PENDING");
+  assert.equal(card("",classifyDirectorSignal),null);
+});
+
 await check("D3 aggregate semantics (unique leader, all ties, zero)",async function(){
   assert.equal(dominantSignalFromCounts(0,0,0),"UNKNOWN");
   for (const counts of [[NaN,2,1],[-1,0,0],[Infinity,0,0],[0.5,0,0],["2",0,0]]){
-    assert.equal(dominantSignalFromCounts(...counts),"UNKNOWN");
+    assert.throws(()=>dominantSignalFromCounts(...counts),RangeError);
   }
   assert.equal(dominantSignalFromCounts(3,1,1),"PROCEED");
   assert.equal(dominantSignalFromCounts(1,3,1),"CAUTION");

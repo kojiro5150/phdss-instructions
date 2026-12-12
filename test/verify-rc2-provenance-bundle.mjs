@@ -2,11 +2,14 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {spawnSync} from "node:child_process";
 import {makeCompressionEvent,compressionEventRef} from "../src/runtime/compression-provenance.js";
 import {compressDirectorOutput,compressSynthesisOutput} from "../src/runtime/governance-compression.js";
 import {validDirectorBrief} from "./fixtures/governance-record-contracts.js";
 import {createGovernanceExportBundle} from "../src/runtime/governance-export-bundle.js";
-import {verifyGovernanceProvenance} from "../scripts/verify-governance-provenance-v2.mjs";
+import {verifyGovernanceProvenance,parseVerificationCliArgs} from "../scripts/verify-governance-provenance-v2.mjs";
 import {verifyGovernanceBundle} from "../scripts/verify-governance-bundle.mjs";
 
 const sha=x=>crypto.createHash("sha256").update(Buffer.from(String(x),"utf8")).digest("hex");
@@ -138,6 +141,56 @@ const historical=mutate(b=>{
 await invalid("same bytes at superseded pins",historical,/source commit attribution mismatch/);
 const historicalProof=await verifyGovernanceBundle({bundle:historical,sourceLoader,expectedDeployment:"rc2-test-build",expectedInstructionSources:{"surfacemap.md":base,"probe.md":base}});
 assert.equal(historicalProof.status,"VALID",JSON.stringify(historicalProof.errors));
+
+// R2-4: exercise both actual CLI entry points offline. The preload returns
+// synthetic source bytes at any requested commit; source attribution still
+// must pass independently, and no network or model call is made.
+const cliDir=fs.mkdtempSync(path.join(os.tmpdir(),"phdss-e05-"));
+try{
+  const policy=path.join(cliDir,"expected.json");
+  const bundlePath=path.join(cliDir,"bundle.json");
+  const manifestPath=path.join(cliDir,"manifest.json");
+  const stageDir=path.join(cliDir,"stages");
+  const preload=path.join(cliDir,"offline-fetch.mjs");
+  fs.mkdirSync(stageDir);
+  const policyMap={"surfacemap.md":base,"probe.md":base};
+  fs.writeFileSync(policy,JSON.stringify(policyMap));
+  fs.writeFileSync(bundlePath,JSON.stringify(historical));
+  // Standalone CLI accepts the historical v1 manifest form. A v2 bundle
+  // needs its compression sidecars and must use the bundle CLI.
+  const legacyManifest={...historical.files["manifest.json"],schema:"phdss.governance-provenance.v1"};
+  fs.writeFileSync(manifestPath,JSON.stringify(legacyManifest));
+  for(const [name,value] of Object.entries(historical.files)){
+    if(name.startsWith("stages/"))fs.writeFileSync(path.join(stageDir,path.basename(name)),JSON.stringify(value));
+  }
+  const bytes=Object.fromEntries(Object.values(files).map(file=>[file,fixtureSource(file)]));
+  fs.writeFileSync(preload,"const bytes="+JSON.stringify(bytes)+";\nglobalThis.fetch=async url=>{const file=String(url).split('/').pop();return {ok:Object.hasOwn(bytes,file),text:async()=>bytes[file]};};\n");
+  assert.deepStrictEqual(parseVerificationCliArgs([bundlePath,"--expected-sources",policy],2).expectedInstructionSources,policyMap);
+  assert.equal(parseVerificationCliArgs([bundlePath],2).expectedInstructionSources,null);
+  for(const [script,args,statusKey] of [
+    ["scripts/verify-governance-bundle.mjs",[bundlePath,"rc2-test-build"],"status"],
+    ["scripts/verify-governance-provenance-v2.mjs",[manifestPath,stageDir,"rc2-test-build"],"run_provenance_status"]
+  ]){
+    const run=(extra=[])=>spawnSync(process.execPath,["--import",preload,script,...args,...extra],{encoding:"utf8"});
+    const current=run();
+    assert.equal(current.status,1,current.stderr+current.stdout);
+    assert.match(current.stdout,/source commit attribution mismatch/);
+    const old=run(["--expected-sources",policy]);
+    assert.equal(old.status,0,old.stderr+old.stdout);
+    assert.equal(JSON.parse(old.stdout)[statusKey],"VALID");
+    const malformed=run(["--expected-sources"]);
+    assert.equal(malformed.status,2,malformed.stderr+malformed.stdout);
+    const bad=path.join(cliDir,"bad.json");
+    fs.writeFileSync(bad,JSON.stringify({"systems.md":base}));
+    assert.equal(run(["--expected-sources",bad]).status,2);
+    fs.writeFileSync(bad,JSON.stringify({"probe.md":"not-a-sha"}));
+    assert.equal(run(["--expected-sources",bad]).status,2);
+    fs.writeFileSync(bad,JSON.stringify({"surfacemap.md":synthesisPin,"probe.md":base}));
+    const wrong=run(["--expected-sources",bad]);
+    assert.equal(wrong.status,1);
+    assert.match(wrong.stdout,/source commit attribution mismatch/);
+  }
+} finally{fs.rmSync(cliDir,{recursive:true,force:true});}
 const badNewPin=mutate(b=>{
   const record=b.files["stages/surface_map.json"];
   record.instruction_source_commits[0]=lived;

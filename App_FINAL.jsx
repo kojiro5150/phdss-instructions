@@ -58,6 +58,7 @@ import {
   SYNTHESIS_MODEL,
 } from "./src/runtime/anthropic-client.js";
 import { buildCoverageNote } from "./src/coverage.js";
+import { classifyDirectorSignal } from "./src/signal-tally.js";
 import {
   chairDialogueSystem,
   directorBriefSystem,
@@ -327,21 +328,8 @@ function parseDashboard(decision, dirOutputs, meta, stress, chair, dialogueHisto
   var active = activeDirectors || DIRECTORS;
   var signals = active.map(function(d){
     var out=dirOutputs[d.id]||"";
-    var sig = "PENDING";
-    if (out && out.length > 10) {
-      if (/^\[Director failed:/i.test(out.trim())) { sig = "FAILED"; }
-      else {
-        var sigPatterns = [
-          /\*\*Recommendation Signal\*\*:?\s*\[?\*{0,2}(PROCEED|CAUTION|HALT|NOT APPLICABLE)\*{0,2}\]?/i,
-          /Recommendation Signal[^:]*:?\s*\[?\*{0,2}(PROCEED|CAUTION|HALT|NOT APPLICABLE)\*{0,2}\]?/i,
-          /\*\*(PROCEED|CAUTION|HALT)\*\*/i,
-        ];
-        for (var si=0; si<sigPatterns.length; si++) {
-          var sm = out.match(sigPatterns[si]);
-          if (sm && sm[1]) { sig = sm[1].toUpperCase(); break; }
-        }
-      }
-    }
+    // PENDING is an absent UI output, not a completed UNDEFINED result.
+    var sig = out ? classifyDirectorSignal(out) : "PENDING";
     var frags=extractBulletLines(out,"Fragility Signals");
     return { id:d.id, label:d.label, icon:d.icon, color:d.color, signal:sig, fragility:frags };
   });
@@ -1469,24 +1457,10 @@ function GovernanceRecord({record}){
 }
 
 function DirectorCard({director,output,loading,expanded,onToggle,confidence,onExport,govRecord,govView,setGovView}) {
-  var signal = null;
-  if (output && output.length > 10) {
-    if (/^\[Director failed:/i.test(output.trim())) { signal = "FAILED"; }
-    else {
-      var dcPatterns = [
-        /\*\*Recommendation Signal\*\*:?\s*\[?\*{0,2}(PROCEED|CAUTION|HALT)\*{0,2}\]?/i,
-        /Recommendation Signal[^:]*:?\s*\[?\*{0,2}(PROCEED|CAUTION|HALT)\*{0,2}\]?/i,
-        /\*\*(PROCEED|CAUTION|HALT)\*\*/i,
-      ];
-      for (var dci=0; dci<dcPatterns.length; dci++) {
-        var dcm = output.match(dcPatterns[dci]);
-        if (dcm && dcm[1]) { signal = dcm[1].toUpperCase(); break; }
-      }
-    }
-  }
+  var signal = output ? classifyDirectorSignal(output) : null;
   var isFailed = signal === "FAILED";
-  var sigColor=signal==="PROCEED"?"#059669":signal==="CAUTION"?"#D97706":signal==="HALT"?"#DC2626":signal==="NOT APPLICABLE"?"#64748B":isFailed?"#DC2626":null;
-  var sigBg=signal==="PROCEED"?"#D1FAE5":signal==="CAUTION"?"#FEF3C7":signal==="HALT"?"#FEE2E2":signal==="NOT APPLICABLE"?"#F1F5F9":isFailed?"#FEF2F2":null;
+  var sigColor=signal==="PROCEED"?"#059669":signal==="CAUTION"?"#D97706":signal==="HALT"?"#DC2626":(signal==="NOT APPLICABLE"||signal==="UNDEFINED")?"#64748B":isFailed?"#DC2626":null;
+  var sigBg=signal==="PROCEED"?"#D1FAE5":signal==="CAUTION"?"#FEF3C7":signal==="HALT"?"#FEE2E2":(signal==="NOT APPLICABLE"||signal==="UNDEFINED")?"#F1F5F9":isFailed?"#FEF2F2":null;
   var hasOutput=typeof output==="string"&&output.length>10;
   var isClickable=hasOutput&&!loading;
   var negativeScope = director.id==="lived" && hasOutput ? scanLivedNegativeScope(output) : null;

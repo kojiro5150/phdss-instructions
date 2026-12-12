@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { verifyGovernanceProvenance } from "./verify-governance-provenance-v2.mjs";
+import { verifyGovernanceProvenance, parseVerificationCliArgs } from "./verify-governance-provenance-v2.mjs";
 
 const sha=value=>crypto.createHash("sha256").update(Buffer.from(String(value),"utf8")).digest("hex");
 const safe=value=>String(value).replace(/[^A-Za-z0-9_-]/g,"_");
@@ -70,10 +70,12 @@ export async function verifyGovernanceBundle({bundle,expectedDeployment=null,sou
 
 const invoked=process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href;
 if(invoked){
-  const path=process.argv[2];
-  if(!path){console.error("Usage: node scripts/verify-governance-bundle.mjs <governance-bundle.json> [expected-deployment-commit]");process.exit(2);}
+  let cli;
+  try{cli=parseVerificationCliArgs(process.argv.slice(2),2);}catch(e){console.error(e.message);process.exit(2);}
+  const [path,expectedDeployment=null]=cli.positionals;
+  if(!path){console.error("Usage: node scripts/verify-governance-bundle.mjs <governance-bundle.json> [expected-deployment-commit] [--expected-sources independently-established.json]");process.exit(2);}
   const bundle=JSON.parse(fs.readFileSync(path,"utf8"));
-  const result=await verifyGovernanceBundle({bundle,expectedDeployment:process.argv[3]||null});
+  const result=await verifyGovernanceBundle({bundle,expectedDeployment,expectedInstructionSources:cli.expectedInstructionSources});
   console.log(JSON.stringify(result,null,2));
   if(result.status!=="VALID")process.exit(1);
 }

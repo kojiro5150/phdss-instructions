@@ -278,6 +278,8 @@ Housing-policy and geopolitical runs were used to examine structural transfer of
 
 **12 December 2026 — RC2-E02 draft:** Surface Map and Probe use dedicated immutable source `4ef27e91546aad3dd52db27e186233011c6f9230`; the other nineteen instruction source identities remain unchanged (Lived Experience at its existing v2 pin, eighteen at baseline). The verifier checks the expected per-file source commit independently of manifest claims and supports explicit historical source expectations. This is a draft implementation; actual CDN resolution, eligible RC2 provenance and independent review remain outstanding.
 
+**12 December 2026 — E05 / R2-3, R2-4 draft:** Both verifier CLIs accept an explicit independently established historical source JSON map for the two changed synthesis files; default current pins and all nineteen other source expectations remain unchanged. A manifest cannot supply the policy. Surface Map assembly restores authoritative-count analysis, HALT domain clustering in FULL mode and absent-domain discipline. RC2 prompts differ structurally from RC1 (comment stripping, resolved placeholders, selected structure); comparison cannot attribute differences solely to D3. PIN approval requires future merge-commit ancestry preservation; no merge yet.
+
 ---
 
 ## L-15 — Analytical reproducibility: consequential-field stability unmeasured
@@ -413,6 +415,8 @@ This is distinct from L-01. L-01 concerns indirect adjudication without explicit
 **Implementation:** Separate PR. Not authorised by this register change.
 
 **Transfer implication:** A Stress Test's presence does not establish that its recorded trigger condition was met.
+
+**12 December 2026 — RC2-E05 / R2-5 and R2-8 draft:** The dashboard and Director card now use the authoritative E03 classifier for received outputs; absent UI output remains PENDING. Invalid aggregate counts raise an input error rather than being confused with zero valid signals (UNKNOWN). The separate L-20 stress trigger retains its more permissive extraction and may flag risks from ambiguous source strings such as `PROCEED with conditions`, `CAUTION (conditional…)` or `CAUTION/HALT` that do not qualify as directional tally signals. An informal NOT APPLICABLE mention is not an explicit out-of-mandate result. Treat the trigger as a risk heuristic, not an authoritative tally. Related L-18/L-31; the latter is recorded in D01/D02. Reviewer's sample of 26 calibration outputs reportedly had zero changed classifications, not evidence of future harmlessness. Actual integrated UI and candidate evidence pending; no L-20 closure or stress-trigger change.
 
 ---
 

@@ -104,6 +104,13 @@ for(const mode of ["CORE","FULL","CHAIR_SPECIFIED"]){
     assert.match(surface,/positive tie for the highest valid signal count/);
     assert.match(surface,/zero valid parsed\s+Director signals/);
     assert.ok(surface.includes("Aggregate supplied: "+signal+"."));
+    assert.match(surface,/SIGNAL ANALYSIS INSTRUCTIONS \(authoritative distribution\)/);
+    assert.match(surface,/Report and interpret the supplied exact counts; never recount from compressed briefs/);
+    assert.match(surface,/Do not infer or project signals for absent Directors or UNDEFINED results/);
+    assert.match(surface,/Distinguish numerical convergence from material disagreement and potentially non-aggregable constraints/);
+    assert.match(surface,/governance-consequential Director signals/);
+    if(mode==="FULL")assert.match(surface,/Note whether HALT signals cluster in a single domain type or span diverse domains/);
+    else assert.doesNotMatch(surface,/Note whether HALT signals cluster in a single domain type or span diverse domains/);
     assert.equal((surface.match(/\*\*Landscape Summary\*\*/g)||[]).length,1);
     assert.equal(surface.includes("**Signal Tally**"),mode==="FULL");
     assert.ok(probe.includes("The Board's dominant signal is: "+signal+"\n"));
@@ -117,6 +124,8 @@ for(const mode of ["CORE","FULL","CHAIR_SPECIFIED"]){
 const partialFull=surfaceMapperSystem("FULL",active,pinned,"UNKNOWN");
 assert.match(partialFull,/FULL coverage is partial; apply the PRELIMINARY format/);
 assert.ok(!partialFull.includes("**Signal Tally**"));
+assert.match(partialFull,/Note whether HALT signals cluster in a single domain type or span diverse domains/);
+assert.match(partialFull,/Do not infer or project signals for absent Directors/);
 console.log("E02 pinned instructions, selected structures, and challenge focus verified.");
 assert.equal(
   buildCoverageNote("FULL",DIRECTORS,DIRECTORS),
