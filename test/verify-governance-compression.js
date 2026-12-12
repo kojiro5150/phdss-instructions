@@ -136,7 +136,7 @@ await check("Failed Director bypasses model compression",async function(){
 
 await check("Director compression accepts valid first attempt",async function(){
   let calls=0;
-  const text=await compressDirectorOutput("Safety","Synthetic completed Director output",{
+  const text=await compressDirectorOutput("Safety","Synthetic completed Director output.\n**Recommendation Signal**: HALT — synthetic rationale.",{
     apiCallImpl:async function(){calls++; return {text:"```json\n"+JSON.stringify(validDirectorBrief)+"\n```"};}
   });
   assert.equal(calls,1);
@@ -144,7 +144,7 @@ await check("Director compression accepts valid first attempt",async function(){
 });
 
 await check("Director compression retries epistemic promotion",async function(){
-  const source="The capability remains unverified in the supplied record.";
+  const source="The capability remains unverified in the supplied record.\n**Recommendation Signal**: HALT — synthetic rationale.";
   const promoted=structuredClone(validDirectorBrief);
   promoted.governance_record.key_discovery="The capability is confirmed.";
   const preserved=structuredClone(validDirectorBrief);
@@ -163,7 +163,7 @@ await check("Director compression retries epistemic promotion",async function(){
 await check("Director compression retries malformed extraction",async function(){
   const userMessages=[];
   let calls=0;
-  const text=await compressDirectorOutput("Safety","Synthetic completed Director output",{
+  const text=await compressDirectorOutput("Safety","Synthetic completed Director output.\n**Recommendation Signal**: HALT — synthetic rationale.",{
     apiCallImpl:async function(system,user){
       userMessages.push(user);
       calls++;
@@ -184,6 +184,47 @@ await check("Director compression falls back after two invalid attempts",async f
   assert.equal(calls,2);
   assert.equal(brief.signal,"CAUTION");
   assert.match(brief.overflow_flags[0],/^DETERMINISTIC_FALLBACK: invalid Director Governance Brief schema$/);
+});
+
+await check("E03 rejects invented model signals and preserves useful source analysis",async function(){
+  const cases=[
+    ["**Recommendation Signal**: PROCEED — synthetic rationale.","PROCEED"],
+    ["**Recommendation Signal**: CAUTION — synthetic rationale.","CAUTION"],
+    ["**Recommendation Signal**: HALT — synthetic rationale.","HALT"],
+    ["NOT APPLICABLE — outside mandate.","NOT APPLICABLE"],
+    ["**Key Discovery** Synthetic useful analysis without a signal.","UNDEFINED"],
+    ["[Director failed: timeout]","FAILED"],
+    ["**Recommendation Signal**: halt — unsupported casing.","UNDEFINED"],
+    ["**Recommendation Signal**: NOT HALT","UNDEFINED"],
+    ["**Recommendation Signal**: HALT\n**Recommendation Signal**: PROCEED","UNDEFINED"]
+  ];
+  for(const [source,expected] of cases){
+    const fallback=JSON.parse(deterministicDirectorBrief("Safety",source,"synthetic"));
+    assert.equal(fallback.signal,expected);
+    let calls=0;
+    const events=[];
+    const wrong=expected==="CAUTION"?"HALT":"CAUTION";
+    const result=JSON.parse(await compressDirectorOutput("Safety",source,{
+      apiCallImpl:async()=>{calls++;return {text:JSON.stringify({...validDirectorBrief,signal:wrong})};},
+      onCompressionProvenance:async event=>events.push(event)
+    }));
+    assert.equal(result.signal,expected);
+    assert.equal(calls,expected==="FAILED"?0:2);
+    if(expected!=="FAILED"){
+      assert.equal(events.filter(e=>e.status==="rejected").length,2);
+      assert.ok(events.filter(e=>e.status==="rejected").every(e=>/signal attribution mismatch/.test(e.error)));
+    }
+    if(expected==="UNDEFINED"&&source.includes("Synthetic useful"))assert.match(result.core_judgment,/Synthetic useful analysis/);
+    assert.match(formatBriefForSynthesis(JSON.stringify(result),source),new RegExp("Signal: "+expected+" \\|"));
+    if(expected!=="FAILED"){
+      let accepted=0;
+      const correct=JSON.parse(await compressDirectorOutput("Safety",source,{
+        apiCallImpl:async()=>{accepted++;return {text:JSON.stringify({...validDirectorBrief,signal:expected})};}
+      }));
+      assert.equal(correct.signal,expected);
+      assert.equal(accepted,1);
+    }
+  }
 });
 
 await check("Synthesis layer mapping remains exact",async function(){
@@ -298,6 +339,44 @@ await check("Deterministic synthesis verdict extraction",async function(){
   assert.equal(brief.verdict,"WEAK");
   assert.equal(brief.key_discovery,"Synthetic epistemic finding");
   assert.equal(brief._fallback_reason,"synthetic reason");
+});
+
+await check("D3 dominant signal survives deterministic compression and UI badge parsing",async function(){
+  const ui=fs.readFileSync("App_FINAL.jsx","utf8");
+  const sourceRegex=ui.match(/var domM = text\.match\(\/([^\n]+)\/i\);/);
+  assert.ok(sourceRegex,"actual UI Dominant Signal parser must exist");
+  const badgeRegex=new RegExp(sourceRegex[1],"i");
+  for (const signal of ["PROCEED","CAUTION","HALT","MIXED","UNKNOWN"]){
+    for (const format of ["**Dominant Signal**\n"+signal,"**Dominant Signal**: PRELIMINARY — "+signal,"**Dominant Signal**: PRELIMINARY "+signal+" (5/14 directors) — synthetic","**Dominant Signal**: PRELIMINARY ["+signal+"]\n(5/14 directors) — synthetic"]){
+      const brief=JSON.parse(deterministicSynthesisBrief("Decision Surface Map",format,"synthetic D3 fallback"));
+      assert.equal(brief.verdict_label,"Dominant Signal");
+      assert.equal(brief.verdict,signal);
+      assert.equal((format.match(badgeRegex)||[])[2],signal);
+    }
+  }
+});
+
+await check("D3 neutral colour follows leading signal, not explanatory words",async function(){
+  const ui=fs.readFileSync("App_FINAL.jsx","utf8");
+  const start=ui.indexOf("function governanceVerdictColor(");
+  const end=ui.indexOf("\nfunction directorBriefToGovernanceRecord",start);
+  assert.ok(start>=0&&end>start);
+  const palette={PROCEED:"P",CAUTION:"C",HALT:"H"};
+  const colour=Function("GOVERNANCE_SIGNAL_COLORS","GOVERNANCE_NEUTRAL_COLOR",ui.slice(start,end)+"\nreturn governanceVerdictColor;")(palette,"N");
+  for(const signal of ["PROCEED","CAUTION","HALT","MIXED","UNKNOWN"]){
+    const expected=palette[signal]||"N";
+    assert.equal(colour("Dominant Signal",signal+" — 0 PROCEED / 0 CAUTION / 0 HALT"),expected);
+    assert.equal(colour("Dominant Signal","PRELIMINARY "+signal+" (5/14 directors) — HALT"),expected);
+  }
+  assert.equal(colour("Dominant Signal","No valid signal; HALT was mentioned"),"N");
+  const bs=ui.indexOf("function extractStatusBadge(");
+  const be=ui.indexOf("  return <span",bs);
+  assert.ok(bs>=0&&be>bs);
+  const badge=Function(ui.slice(bs,be)+"return {label,col,bg};\n}\nreturn extractStatusBadge;")();
+  for(const signal of ["MIXED","UNKNOWN"]){
+    const result=badge("**Dominant Signal**: PRELIMINARY "+signal+" (5/14 directors) — HALT","surfacemap");
+    assert.deepStrictEqual(result,{label:signal,col:"#64748B",bg:"#F1F5F9"});
+  }
 });
 
 await check("Synthesis formatting preserves technical brief shape",async function(){

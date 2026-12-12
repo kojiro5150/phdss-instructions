@@ -1,16 +1,21 @@
 // Entirely invented RC2 structural fixtures; NOT derived from RC1.
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {spawnSync} from "node:child_process";
 import {makeCompressionEvent,compressionEventRef} from "../src/runtime/compression-provenance.js";
 import {compressDirectorOutput,compressSynthesisOutput} from "../src/runtime/governance-compression.js";
 import {validDirectorBrief} from "./fixtures/governance-record-contracts.js";
 import {createGovernanceExportBundle} from "../src/runtime/governance-export-bundle.js";
-import {verifyGovernanceProvenance} from "../scripts/verify-governance-provenance-v2.mjs";
+import {verifyGovernanceProvenance,parseVerificationCliArgs} from "../scripts/verify-governance-provenance-v2.mjs";
 import {verifyGovernanceBundle} from "../scripts/verify-governance-bundle.mjs";
 
 const sha=x=>crypto.createHash("sha256").update(Buffer.from(String(x),"utf8")).digest("hex");
 const lived="94c5851146d849957af9610935a85f674c6ab05d";
 const base="22b662999e01462fc4008446885a38df2cf735ad";
+const synthesisPin="4ef27e91546aad3dd52db27e186233011c6f9230";
 const files={systems:"systems.md",safety:"safety.md",equity:"equity.md",lived:"lived.md",digital:"digital.md",surfacemap:"surfacemap.md",epistemic:"epistemic.md",meta:"meta.md",reality:"reality.md",probe:"probe.md",stress:"stress.md",chair:"chair.md",comparator:"comparator.md"};
 const stageToKey={surface_map:"surfacemap",epistemic_audit:"epistemic",cross_domain_tension_analysis:"meta",reality_anchor:"reality",adversarial_probe:"probe",stress_test:"stress",chair:"chair",comparator:"comparator"};
 const all=["systems","economics","behaviour","policy","equity","lived","digital","ethics","sovereignty","safety","physics","measurement","innovation"];
@@ -18,12 +23,13 @@ const active=["systems","safety","equity","lived","digital"];
 const synthesis=["surface_map","epistemic_audit","cross_domain_tension_analysis","reality_anchor","adversarial_probe","stress_test","chair","comparator"];
 const stageIds=[...active.map(x=>"director:"+x),...synthesis];
 const decision="Should a public health service deploy an AI tool?";
-const commitFor=file=>file==="lived.md"?lived:base;
+const commitFor=file=>file==="lived.md"?lived:(file==="surfacemap.md"||file==="probe.md")?synthesisPin:base;
 const urlFor=file=>"https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+commitFor(file)+"/"+file;
+const fixtureSource=file=>file==="surfacemap.md"||file==="probe.md"?fs.readFileSync(file,"utf8"):"INSTRUCTION "+file+"\n";
 const sourceLoader=async(commit,file)=>{
   // Deliberately return identical bytes regardless of commit to catch false source attribution.
   if(!commit||!Object.values(files).includes(file))throw Error("unavailable");
-  return "INSTRUCTION "+file+"\n";
+  return fixtureSource(file);
 };
 function makeStage(id){
   const key=id.startsWith("director:")?id.slice(9):stageToKey[id];
@@ -33,7 +39,7 @@ function makeStage(id){
     director_id:id.startsWith("director:")?key:null,
     captured_at:"2026-11-22T00:00:00.000Z",deployment_commit:"rc2-test-build",
     instruction_commit:lived,instruction_files:[file],instruction_normalization_version:"trim_v1",
-    instruction_runtime_sha256:[sha(("INSTRUCTION "+file+"\n").trim())],
+    instruction_runtime_sha256:[sha(fixtureSource(file).trim())],
     instruction_source_commits:[commitFor(file)],instruction_source_urls:[urlFor(file)],
     model:"claude-sonnet-4-6",model_settings:{max_tokens:16000,temperature:0.8,auto_continue:true},
     web_search:false,system_prompt:sys,system_prompt_sha256:sha(sys),user_message:user,user_message_sha256:sha(user),
@@ -120,6 +126,80 @@ await invalid("same bytes, wrong source commit",mutate(b=>{
   b.files["manifest.json"].instruction_sources.systems.url=r.instruction_source_urls[0];
   refreshInventory(b);
 }),/source commit attribution mismatch/);
+// The current verifier must reject the old pin even if returned bytes are equal.
+// Historical verification uses an explicit externally established source policy.
+const historical=mutate(b=>{
+  for(const [stage,key] of [["surface_map","surfacemap"],["adversarial_probe","probe"]]){
+    const record=b.files["stages/"+stage+".json"];
+    record.instruction_source_commits[0]=base;
+    record.instruction_source_urls[0]="https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+base+"/"+key+".md";
+    b.files["manifest.json"].instruction_sources[key].commit=base;
+    b.files["manifest.json"].instruction_sources[key].url=record.instruction_source_urls[0];
+  }
+  refreshInventory(b);
+});
+await invalid("same bytes at superseded pins",historical,/source commit attribution mismatch/);
+const historicalProof=await verifyGovernanceBundle({bundle:historical,sourceLoader,expectedDeployment:"rc2-test-build",expectedInstructionSources:{"surfacemap.md":base,"probe.md":base}});
+assert.equal(historicalProof.status,"VALID",JSON.stringify(historicalProof.errors));
+
+// R2-4: exercise both actual CLI entry points offline. The preload returns
+// synthetic source bytes at any requested commit; source attribution still
+// must pass independently, and no network or model call is made.
+const cliDir=fs.mkdtempSync(path.join(os.tmpdir(),"phdss-e05-"));
+try{
+  const policy=path.join(cliDir,"expected.json");
+  const bundlePath=path.join(cliDir,"bundle.json");
+  const manifestPath=path.join(cliDir,"manifest.json");
+  const stageDir=path.join(cliDir,"stages");
+  const preload=path.join(cliDir,"offline-fetch.mjs");
+  fs.mkdirSync(stageDir);
+  const policyMap={"surfacemap.md":base,"probe.md":base};
+  fs.writeFileSync(policy,JSON.stringify(policyMap));
+  fs.writeFileSync(bundlePath,JSON.stringify(historical));
+  // Standalone CLI accepts the historical v1 manifest form. A v2 bundle
+  // needs its compression sidecars and must use the bundle CLI.
+  const legacyManifest={...historical.files["manifest.json"],schema:"phdss.governance-provenance.v1"};
+  fs.writeFileSync(manifestPath,JSON.stringify(legacyManifest));
+  for(const [name,value] of Object.entries(historical.files)){
+    if(name.startsWith("stages/"))fs.writeFileSync(path.join(stageDir,path.basename(name)),JSON.stringify(value));
+  }
+  const bytes=Object.fromEntries(Object.values(files).map(file=>[file,fixtureSource(file)]));
+  fs.writeFileSync(preload,"const bytes="+JSON.stringify(bytes)+";\nglobalThis.fetch=async url=>{const file=String(url).split('/').pop();return {ok:Object.hasOwn(bytes,file),text:async()=>bytes[file]};};\n");
+  assert.deepStrictEqual(parseVerificationCliArgs([bundlePath,"--expected-sources",policy],2).expectedInstructionSources,policyMap);
+  assert.equal(parseVerificationCliArgs([bundlePath],2).expectedInstructionSources,null);
+  for(const [script,args,statusKey] of [
+    ["scripts/verify-governance-bundle.mjs",[bundlePath,"rc2-test-build"],"status"],
+    ["scripts/verify-governance-provenance-v2.mjs",[manifestPath,stageDir,"rc2-test-build"],"run_provenance_status"]
+  ]){
+    const run=(extra=[])=>spawnSync(process.execPath,["--import",preload,script,...args,...extra],{encoding:"utf8"});
+    const current=run();
+    assert.equal(current.status,1,current.stderr+current.stdout);
+    assert.match(current.stdout,/source commit attribution mismatch/);
+    const old=run(["--expected-sources",policy]);
+    assert.equal(old.status,0,old.stderr+old.stdout);
+    assert.equal(JSON.parse(old.stdout)[statusKey],"VALID");
+    const malformed=run(["--expected-sources"]);
+    assert.equal(malformed.status,2,malformed.stderr+malformed.stdout);
+    const bad=path.join(cliDir,"bad.json");
+    fs.writeFileSync(bad,JSON.stringify({"systems.md":base}));
+    assert.equal(run(["--expected-sources",bad]).status,2);
+    fs.writeFileSync(bad,JSON.stringify({"probe.md":"not-a-sha"}));
+    assert.equal(run(["--expected-sources",bad]).status,2);
+    fs.writeFileSync(bad,JSON.stringify({"surfacemap.md":synthesisPin,"probe.md":base}));
+    const wrong=run(["--expected-sources",bad]);
+    assert.equal(wrong.status,1);
+    assert.match(wrong.stdout,/source commit attribution mismatch/);
+  }
+} finally{fs.rmSync(cliDir,{recursive:true,force:true});}
+const badNewPin=mutate(b=>{
+  const record=b.files["stages/surface_map.json"];
+  record.instruction_source_commits[0]=lived;
+  record.instruction_source_urls[0]="https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+lived+"/surfacemap.md";
+  b.files["manifest.json"].instruction_sources.surfacemap.commit=lived;
+  b.files["manifest.json"].instruction_sources.surfacemap.url=record.instruction_source_urls[0];
+  refreshInventory(b);
+});
+await invalid("same bytes at wrong new synthesis pin",badNewPin,/source commit attribution mismatch/);
 await invalid("missing selected brief",mutate(b=>{
   b.files["manifest.json"].compression_results=b.files["manifest.json"].compression_results.filter(x=>x.parent_stage_id!=="chair");
   refreshInventory(b);
@@ -131,7 +211,7 @@ await invalid("wrong selected brief",mutate(b=>{
 // The actual model-facing compressor must record request BEFORE each invocation.
 const observed=[];
 let modelCalls=0;
-const brief=await compressDirectorOutput("Safety","Synthetic complete Director analysis",{
+const brief=await compressDirectorOutput("Safety","Synthetic complete Director analysis.\n**Recommendation Signal**: HALT — synthetic rationale.",{
   stageId:"safety",
   apiCallImpl:async function(){modelCalls++;return {text:modelCalls===1?"{}":JSON.stringify(validDirectorBrief)};},
   onCompressionProvenance:async event=>{observed.push(event);}

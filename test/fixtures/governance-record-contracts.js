@@ -49,6 +49,17 @@ export const validFailedDirectorBrief = {
   },
 };
 
+export const validUndefinedDirectorBrief = {
+  ...validDirectorBrief,
+  signal: "UNDEFINED",
+  governance_record: {...validDirectorBrief.governance_record,signal_rationale:"No valid explicit signal was supplied."},
+};
+export const validNotApplicableDirectorBrief = {
+  ...validDirectorBrief,
+  signal: "NOT APPLICABLE",
+  governance_record: {...validDirectorBrief.governance_record,signal_rationale:"Outside the synthetic mandate."},
+};
+
 export const validSurfaceBrief = {
   module: "Decision Surface Map",
   verdict_label: "Dominant Signal",

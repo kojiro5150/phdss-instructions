@@ -2,7 +2,7 @@ import { STRESS_KEYWORDS, RUNTIME_CONTRACT, LEDGER_SCHEMA } from "./constants.js
 import { DIRECTORS } from "./registry.js";
 import { resolveActiveDirectors } from "./governance-rules.js";
 import { safeMatch, findSignal, extractFirstJsonObject } from "./parsers.js";
-import { tallyDirectorSignals } from "./signal-tally.js";
+import { tallyDirectorSignals, classifyDirectorSignal } from "./signal-tally.js";
 import { stripCalibrationBleed, deduplicateSections } from "./text-utils.js";
 import { buildCoverageNote } from "./coverage.js";
 import {
@@ -91,44 +91,83 @@ export function classifySessionGovernanceStatus(input) {
   return "COMPLETE";
 }
 
-export function shouldRunStressTest(mode, decisionText, activeDirectorOutputs, surfaceMapOut, epistemicOut, probeVerdict, realityAnchorOut) {
-  if (mode === "FULL") return { run: true, reason: "FULL mode — stress test always runs" };
-  var lower = (decisionText||"").toLowerCase();
-  for (var i = 0; i < STRESS_KEYWORDS.length; i++) {
-    if (lower.indexOf(STRESS_KEYWORDS[i]) !== -1) {
-      return { run: true, reason: "Decision text contains stress trigger: '" + STRESS_KEYWORDS[i] + "'" };
-    }
+// E07: named fields and lexical cues are deliberately different evidence classes.
+// Within categories: input order for Directors, first textual match for cues,
+// STRESS_KEYWORDS array order for decision text.
+function stressFieldValues(text,labelPattern,allowMarkdownPrefix=false) {
+  // E08/G-2: tolerate ordinary Markdown markers only for conservative
+  // Director signal-field cues, not for confirmed named verdict parsing.
+  const lines=String(text||"").split(/\r?\n/).map(line=>allowMarkdownPrefix
+    ?line.replace(/^\s*(?:(?:>\s*|[-+*]\s+|\d+[.)]\s+))+/,""):line);
+  const pattern=new RegExp("^\\s*(?:\\*\\*)?"+labelPattern+"(?:\\*\\*)?\\s*:?\\s*(?:\\*\\*)?\\s*(.*)$","i");
+  const values=[];
+  for(let i=0;i<lines.length;i++){
+    const m=lines[i].match(pattern);
+    if(!m)continue;
+    const inline=m[1].trim();
+    values.push(inline||String(lines[i+1]||"").trim());
   }
-  var haltCount = 0, cautionCount = 0;
-  (activeDirectorOutputs||[]).forEach(function(r) {
-    var sig = "";
-    var patterns = [
-      /\*\*Recommendation Signal\*\*:?\s*\[?\*{0,2}(PROCEED|CAUTION|HALT)\*{0,2}\]?/i,
-      /Recommendation Signal[^:]*:?\s*\[?\*{0,2}(PROCEED|CAUTION|HALT)\*{0,2}\]?/i,
-      /\*\*(PROCEED|CAUTION|HALT)\*\*/
-    ];
-    for (var pi = 0; pi < patterns.length; pi++) {
-      var m = (r.output||"").match(patterns[pi]);
-      if (m) { sig = (m[1]||"").toUpperCase(); break; }
-    }
-    if (sig === "HALT") haltCount++;
-    if (sig === "CAUTION") cautionCount++;
+  return values;
+}
+function stressNamedVerdict(text,label,permitted) {
+  const fields=stressFieldValues(text,label+"(?=\\s|:|\\*|$)");
+  if(!fields.length)return null;
+  const values=fields.map(field=>{
+    const match=field.match(/^\[?\*{0,2}([A-Z]+(?: [A-Z]+)*)\*{0,2}\]?(?=\s*(?:[—–:;,.!-]|$))/);
+    const value=match&&match[1];
+    return permitted.includes(value)?value:null;
   });
-  if (haltCount >= 1) return { run: true, reason: haltCount + " director(s) signalled HALT" };
-  if (cautionCount >= 2) return { run: true, reason: cautionCount + " directors signalled CAUTION" };
-  if (realityAnchorOut && /capability mismatch|capacity gap|implementation gap|not ready|insufficient capacity/i.test(realityAnchorOut)) {
-    return { run: true, reason: "Reality Anchor detected capability mismatch" };
+  return values.every(v=>v!==null&&v===values[0])?values[0]:null;
+}
+function stressLexicalReason(source,text,pattern) {
+  const match=String(text||"").match(pattern);
+  return match?"Lexical "+source+" cue: '"+match[0]+"' (polarity and meaning unverified)":null;
+}
+export function shouldRunStressTest(mode, decisionText, activeDirectorOutputs, surfaceMapOut, epistemicOut, probeOut, realityAnchorOut) {
+  if(mode==="FULL")return {run:true,reason:"FULL mode — stress test always runs"};
+  const outputs=activeDirectorOutputs||[];
+  const tally=tallyDirectorSignals(outputs);
+  const run=reason=>({run:true,reason});
+  if(tally.halt>=1)return run(tally.halt+" director(s) signalled HALT");
+  if(tally.caution>=2)return run(tally.caution+" directors signalled CAUTION");
+  const epistemic=stressNamedVerdict(epistemicOut,"Epistemic Health Score",["STRONG","ADEQUATE","WEAK","COMPROMISED"]);
+  if(epistemic==="WEAK"||epistemic==="COMPROMISED")return run("Confirmed Epistemic Health Score: "+epistemic);
+  const probe=stressNamedVerdict(probeOut,"Probe Verdict",["BOARD REASONING SOUND","SIGNIFICANT GAPS","CONCLUSION CHALLENGED"]);
+  if(probe==="SIGNIFICANT GAPS"||probe==="CONCLUSION CHALLENGED")return run("Confirmed Probe Verdict: "+probe);
+  const classified=outputs.map(r=>({output:String(r?.output||""),state:classifyDirectorSignal(r?.output)}));
+  for(const r of classified){
+    if(r.state!=="UNDEFINED")continue;
+    const fields=stressFieldValues(r.output,"Recommendation Signal(?:\\s*\\([^\\r\\n)]*\\))?(?=\\s|:|\\*|$)",true);
+    for(const field of fields){
+      const cue=field.match(/\b(?:HALT|CAUTION)\b/i);
+      if(cue)return run("Ambiguous Director signal-field cue: '"+cue[0]+"' (not a confirmed directional signal)");
+    }
   }
-  if (surfaceMapOut && /high tension|highly contested|significant fragility|fragility hotspot/i.test(surfaceMapOut)) {
-    return { run: true, reason: "Decision Surface Map detected high tension" };
+  for(const r of classified){
+    if(r.state==="FAILED")continue;
+    // Legacy headings are lexical evidence only, never directional counts.
+    // A single confirmed CAUTION is not itself a lexical escalation.
+    const heading=r.output.match(/^\s*\*\*(HALT|CAUTION)\*\*/im);
+    if(heading&&!(r.state==="CAUTION"&&heading[1].toUpperCase()==="CAUTION")){
+      return run("Lexical Director risk heading: '"+heading[1]+"' (polarity and meaning unverified)");
+    }
   }
-  if (epistemicOut && /(WEAK|COMPROMISED)/i.test(epistemicOut)) {
-    return { run: true, reason: "Epistemic Audit detected major uncertainty" };
+  for(const [source,output,pattern] of [
+    // E08/G-1: restore historical substring sensitivity for these three
+    // sources; lexical reasons do not assert a confirmed adverse finding.
+    ["Epistemic",epistemicOut,/(?:WEAK|COMPROMISED)/i],
+    ["Probe",probeOut,/\b(?:SIGNIFICANT GAPS|CONCLUSION CHALLENGED)\b/i],
+    ["Surface Map",surfaceMapOut,/(?:high tension|highly contested|significant fragility|fragility hotspot)/i],
+    ["Reality Anchor",realityAnchorOut,/(?:capability mismatch|capacity gap|implementation gap|not ready|insufficient capacity)/i]
+  ]){
+    const reason=stressLexicalReason(source,output,pattern);
+    if(reason)return run(reason);
   }
-  if (probeVerdict === "SIGNIFICANT GAPS" || probeVerdict === "CONCLUSION CHALLENGED") {
-    return { run: true, reason: "Adversarial Probe verdict: " + probeVerdict };
+  const lower=String(decisionText||"").toLowerCase();
+  for(const keyword of STRESS_KEYWORDS){
+    if(lower.includes(keyword))return run("Decision text contains stress trigger: '"+keyword+"'");
   }
-  return { run: false, reason: "No stress triggers detected" };
+  return {run:false,reason:"No stress triggers detected"};
 }
 
 function runtimeApiCall(runtime) {
@@ -638,7 +677,7 @@ export async function runGovernancePipeline(config,runtime,emit) {
 
     try {
       stageEmitter(emit,"surface_map",true);
-      var surfaceSystem=surfaceMapperSystem(config.analysisMode,activeDir,config.instructions);
+      var surfaceSystem=surfaceMapperSystem(config.analysisMode,activeDir,config.instructions,dominant);
       var surfaceUser="Decision: "+config.decision+"\n\nAll Director Governance Briefs:\n"+briefSummary+signalCountNote;
       await beginProvenance("surface_map","synthesis",null,surfaceSystem+authorityBoundaryPrompt("surface_map"),surfaceUser,false);
       var surfaceResult=await runGovernedWithRaw("surface_map",surfaceSystem,surfaceUser,config.autoContinue);
@@ -742,7 +781,7 @@ export async function runGovernancePipeline(config,runtime,emit) {
     try {
       stageEmitter(emit,"probe",true);
       var dominantSignal=signalTally.dominant;
-      var probePrompt=adversarialProbeSystem(dominantSignal,config.analysisMode,activeDir,config.instructions);
+      var probePrompt=adversarialProbeSystem(dominantSignal,config.analysisMode,activeDir,config.instructions,signalTally);
       var probeUser="Decision: "+config.decision+"\n\nAll Director Governance Briefs:\n"+briefSummary+"\n\nMETA-AUTHOR Synthesis:\n"+state.metaOut+"\n\nReality Anchor:\n"+state.realityAnchorOut;
       await beginProvenance("adversarial_probe","synthesis",null,probePrompt+authorityBoundaryPrompt("adversarial_probe"),probeUser,false);
       var probeResult=await runGovernedWithRaw("adversarial_probe",probePrompt,probeUser,config.autoContinue);
@@ -758,8 +797,7 @@ export async function runGovernancePipeline(config,runtime,emit) {
     } catch(e){ await finishProvenance("adversarial_probe",null,"failed",e,null,null,null); recordStageFailure("probe","Probe",e); }
     stageEmitter(emit,"probe",false); emit("stages-done",{value:6});
 
-    var probeVerdict=findSignal(state.probeOut,["BOARD REASONING SOUND","SIGNIFICANT GAPS","CONCLUSION CHALLENGED"]);
-    state.stressDecision=shouldRunStressTest(config.analysisMode,config.decision,state.results,state.surfaceMapOut,state.epistemicOut,probeVerdict,state.realityAnchorOut);
+    state.stressDecision=shouldRunStressTest(config.analysisMode,config.decision,state.results,state.surfaceMapOut,state.epistemicOut,state.probeOut,state.realityAnchorOut);
     emit("stress-decision",{stressDecision:state.stressDecision});
     if(state.stressDecision.run){
       try {

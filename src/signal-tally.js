@@ -3,39 +3,48 @@
 // signal or the signal counts must take them from tallyDirectorSignals so that
 // no two stages in one run can be given different values.
 
-const SIGNAL_PATTERN = /\*\*Recommendation Signal\*\*:?[^A-Z]*(PROCEED|CAUTION|HALT)/;
-// NOT APPLICABLE is counted only when no signal is present in any letter case,
-// matching the pre-L-18 Surface Map tally exactly.
-const SIGNAL_PATTERN_ANY_CASE = /\*\*Recommendation Signal\*\*:?[^A-Z]*(PROCEED|CAUTION|HALT)/i;
+// Keep the case-sensitive explicit signal contract used by the authoritative
+// tally. L-20's separate stress-trigger extraction is not changed by E03.
+// A signal must be a standalone leading value in its named field.
+const EXPLICIT_SIGNAL = /\*\*Recommendation Signal\*\*[\t ]*:?[ \t]*(?:\r?\n[ \t]*)?\[?\*{0,2}(PROCEED|CAUTION|HALT)\b(?=[ \t]*\*{0,2}\]?(?:[ \t]*(?:[—–:;,.-]|$)|[ \t]*\r?\n))/gm;
+const EXPLICIT_SIGNAL_ANY_CASE = new RegExp(EXPLICIT_SIGNAL.source,"gim");
+const EXPLICIT_NOT_APPLICABLE = /(?:^\s*NOT APPLICABLE\b|\*\*Recommendation Signal\*\*[\t ]*:?[ \t]*(?:\r?\n[ \t]*)?\[?\*{0,2}NOT APPLICABLE\b)/i;
 
-export function extractDirectorSignal(output) {
-  const match = String(output || "").match(SIGNAL_PATTERN);
-  return match ? match[1] : null;
+export function classifyDirectorSignal(output) {
+  const text=String(output||"");
+  if (/^\s*\[Director failed:/i.test(text)) return "FAILED";
+  const signals=[...new Set(Array.from(text.matchAll(EXPLICIT_SIGNAL),m=>m[1]))];
+  if (signals.length===1) return signals[0];
+  if (signals.length>1 || EXPLICIT_NOT_APPLICABLE.test(text) && Array.from(text.matchAll(EXPLICIT_SIGNAL_ANY_CASE)).length) return "UNDEFINED";
+  return EXPLICIT_NOT_APPLICABLE.test(text) ? "NOT APPLICABLE" : "UNDEFINED";
 }
 
-// Dominant-signal rule. Preserves the rule previously supplied to the Surface
-// Map as authoritative: HALT only if strictly greater than both other counts;
-// otherwise CAUTION if greater than or equal to both; otherwise PROCEED if any
-// PROCEED was signalled; otherwise MIXED. Because 0 >= 0, a run with no parsed
-// signals returns CAUTION, so MIXED is unreachable. Tie and no-signal semantics
-// are a Protocol Authority decision recorded under L-18; this function
-// preserves them and does not change them.
+export function extractDirectorSignal(output) {
+  const state=classifyDirectorSignal(output);
+  return ["PROCEED","CAUTION","HALT"].includes(state) ? state : null;
+}
+
+// D3: descriptive aggregate, not a recommendation or a vote.
+// Zero valid signals is distinct from a positive tie. NOT APPLICABLE and
+// undefined are separately tracked but are not valid signals.
 export function dominantSignalFromCounts(proceed, caution, halt) {
-  if (halt > caution && halt > proceed) return "HALT";
-  if (caution >= halt && caution >= proceed) return "CAUTION";
-  if (proceed > 0) return "PROCEED";
-  return "MIXED";
+  const counts = [proceed, caution, halt];
+  if (!counts.every(count => Number.isSafeInteger(count) && count >= 0)) throw new RangeError("Signal counts must be nonnegative safe integers");
+  const max = Math.max(...counts);
+  if (max === 0) return "UNKNOWN";
+  if (counts.filter(count => count === max).length > 1) return "MIXED";
+  return ["PROCEED", "CAUTION", "HALT"][counts.indexOf(max)];
 }
 
 export function tallyDirectorSignals(results) {
   let proceed = 0, caution = 0, halt = 0, notApplicable = 0;
   (results || []).forEach(function (r) {
     const output = r && r.output;
-    const signal = extractDirectorSignal(output);
+    const signal = classifyDirectorSignal(output);
     if (signal === "PROCEED") proceed++;
     else if (signal === "CAUTION") caution++;
     else if (signal === "HALT") halt++;
-    else if (/NOT APPLICABLE/i.test(String(output || "")) && !SIGNAL_PATTERN_ANY_CASE.test(String(output || ""))) notApplicable++;
+    else if (signal === "NOT APPLICABLE") notApplicable++;
   });
   const total = (results || []).length;
   return Object.freeze({

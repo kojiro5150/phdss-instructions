@@ -140,7 +140,7 @@ export function metaSystem(entries, useWeb, publicWeb, sessionEntries, analysisM
 }
 
 
-export function surfaceMapperSystem(analysisMode, activeDirectors, instructions) {
+export function surfaceMapperSystem(analysisMode, activeDirectors, instructions, aggregateSignal) {
   var cov = buildCoveragePreamble(analysisMode, activeDirectors, DIRECTORS);
   var activeCount = (activeDirectors||[]).length;
   var isFullMode = analysisMode==="FULL";
@@ -153,7 +153,40 @@ export function surfaceMapperSystem(analysisMode, activeDirectors, instructions)
   var base = (instructions && instructions.surfacemap)
     ? instructions.surfacemap + "\n\n"
     : "You are the Decision Surface Mapper for a Public Health Decision Stewardship Board.\n\n";
-  return base + cov + signalInstructions + structure;
+  const hasPinnedStructure=typeof instructions?.surfacemap==="string" && instructions.surfacemap.includes("{ACTIVE_STRUCTURE}");
+  if(hasPinnedStructure){
+    const source=instructions.surfacemap.replace(/<!--[\s\S]*?-->/g,"");
+    const fullHeading="## FULL MODE OUTPUT STRUCTURE";
+    const abbreviatedHeading="## ABBREVIATED OUTPUT STRUCTURE";
+    const fullAt=source.indexOf(fullHeading), abbreviatedAt=source.indexOf(abbreviatedHeading);
+    if(fullAt<0||abbreviatedAt<=fullAt)throw new Error("Surface Map instruction structure unavailable");
+    const selected=isFullMode&&activeCount===DIRECTORS.length
+      ? source.slice(fullAt+fullHeading.length,abbreviatedAt)
+      : source.slice(abbreviatedAt+abbreviatedHeading.length);
+    const start=selected.indexOf("Respond only in this structure:");
+    if(start<0)throw new Error("Surface Map selected output structure unavailable");
+    const selectedStructure=selected.slice(start).trim().replace(/\s*---\s*$/,"");
+    const prefix=source.slice(0,fullAt).trim();
+    if(prefix.split("{ACTIVE_STRUCTURE}").length!==2)throw new Error("Surface Map instruction placeholder mismatch");
+    const countData="\n\nUse the authoritative signal counts and exact aggregate supplied in the request. Do not recount from compressed briefs."
+      +(aggregateSignal?" Aggregate supplied: "+aggregateSignal+".":"")
+      +(isFullMode&&activeCount!==DIRECTORS.length?" FULL coverage is partial; apply the PRELIMINARY format.":"");
+    // Pinned caller contract: interpret supplied counts without recounting.
+    // FULL-mode analytical requirements apply even when coverage is partial.
+    const authoritativeAnalysis="\n\nSIGNAL ANALYSIS INSTRUCTIONS (authoritative distribution):\n1. Report and interpret the supplied exact counts; never recount from compressed briefs.\n2. Do not infer or project signals for absent Directors or UNDEFINED results.\n3. Distinguish numerical convergence from material disagreement and potentially non-aggregable constraints; do not infer a decision or constraint status from a count."
+      +(isFullMode?"\n4. Note whether HALT signals cluster in a single domain type or span diverse domains.\n5. Identify the two or three most governance-consequential Director signals.":"\n4. Identify the governance-consequential Director signals, preserving limitations of the received coverage.");
+    return prefix.replace("{ACTIVE_STRUCTURE}",selectedStructure)+"\n\n"+cov+countData+authoritativeAnalysis;
+  }
+  // Missing-instruction fallback is not evidence of pinned instruction execution.
+  // Retain a coherent five-state fallback for runtime calls.
+  const aggregateCompatibility = aggregateSignal === "UNKNOWN"
+    ? "\n\nUNKNOWN means zero valid parsed Director signals. Examine missing or unusable analytical coverage; do not infer missing signals or treat it as CAUTION."
+    : aggregateSignal === "MIXED"
+      ? "\n\nMIXED means a positive tie for the highest valid signal count. Examine competing pathways and preserve disagreement."
+      : "";
+  return base + cov + signalInstructions + (aggregateSignal
+    ? structure.replace("[PROCEED / CAUTION / HALT / MIXED]", "[PROCEED / CAUTION / HALT / MIXED / UNKNOWN]")
+    : structure) + aggregateCompatibility;
 }
 
 
@@ -214,12 +247,47 @@ export function epistemicAuditorSystem(analysisMode, activeDirectors, instructio
 }
 
 
-export function adversarialProbeSystem(dominantSignal, analysisMode, activeDirectors, instructions) {
+export function adversarialProbeSystem(dominantSignal, analysisMode, activeDirectors, instructions, signalTally) {
   var cov = buildCoveragePreamble(analysisMode, activeDirectors, DIRECTORS);
   var base = (instructions && instructions.probe)
     ? instructions.probe + "\n\n"
     : "You are the Adversarial Bias Probe for a Public Health Decision Stewardship Board.\n\nRespond in exactly this format:\n**The Strongest Counter-Argument**\n\n**What the Board Missed**\n\n**Whose Perspective Is Absent**\n\n**Where AI Limitation Is Most Visible**\n\n**Coverage-Induced Blind Spots**\n\n**Probe Verdict**: [BOARD REASONING SOUND / SIGNIFICANT GAPS / CONCLUSION CHALLENGED]\nOne paragraph.\n\n";
-  return base + cov + "\n\nThe Board's dominant signal is: "+dominantSignal;
+  // The authoritative tally, not compressed brief signals, determines the challenge.
+  // Apply the independently pinned D3/Disposition A contract to the supplied counts.
+  const values = signalTally ? [["PROCEED",signalTally.proceed],["CAUTION",signalTally.caution],["HALT",signalTally.halt]] : [];
+  const max = values.length ? Math.max(...values.map(pair=>pair[1])) : 0;
+  const leaders = max > 0 ? values.filter(pair=>pair[1]===max).map(pair=>pair[0]) : [];
+  const countNote = signalTally
+    ? "\n\nAUTHORITATIVE SIGNAL COUNTS: "+values.map(pair=>pair[1]+" "+pair[0]).join(" / ")+" / "+signalTally.notApplicable+" NOT APPLICABLE / "+signalTally.undefinedCount+" UNDEFINED. Total directors: "+signalTally.total+". HIGHEST VALID SIGNAL SET: "+(leaders.join(", ")||"NONE")+". Use these counts and set, not reconstructed compressed brief signals."
+    : "";
+  let challengeFocus="";
+  if (dominantSignal === "MIXED") {
+    challengeFocus = leaders.length === 2 && leaders.includes("CAUTION") && leaders.includes("HALT")
+      ? "Examine harms of inaction and distinguish conditional action from rejection."
+      : leaders.length === 3
+        ? "Examine all competing pathways, including harms of action and inaction, and challenge the strongest assumptions supporting each tied pathway."
+        : leaders.length === 2
+          ? "Challenge the strongest assumptions supporting each tied pathway, including harms of action and inaction."
+          : "Authoritative tied set unavailable: do not infer its direction from compressed briefs; examine the uncertainty and missing distribution.";
+  } else if (dominantSignal === "UNKNOWN") {
+    challengeFocus = "Examine missing or unusable analytical coverage. Do not infer a direction; preserve the human decision boundary.";
+  } else if (dominantSignal === "PROCEED") {
+    challengeFocus = "Examine risks of proceeding.";
+  } else if (dominantSignal === "CAUTION" || dominantSignal === "HALT") {
+    challengeFocus = "Examine harms of inaction.";
+  } else {
+    challengeFocus = "Unrecognised aggregate; do not infer a direction.";
+  }
+  if(typeof instructions?.probe==="string"&&instructions.probe.includes("{DOMINANT_SIGNAL}")){
+    const source=instructions.probe.replace(/<!--[\s\S]*?-->/g,"").trim();
+    if(source.split("{DOMINANT_SIGNAL}").length!==2||source.split("{CHALLENGE_FOCUS}").length!==2)throw new Error("Probe instruction placeholder mismatch");
+    return source.replace("{DOMINANT_SIGNAL}",dominantSignal).replace("{CHALLENGE_FOCUS}",challengeFocus)+"\n\n"+cov+countNote;
+  }
+  // No loaded pinned instruction: compatibility fallback, not pin evidence.
+  // Preserve the historical no-tally unique-signal mock fingerprint.
+  const fallbackFocus=signalTally||dominantSignal==="MIXED"||dominantSignal==="UNKNOWN"
+    ? "\n\nAuthoritative challenge focus: "+challengeFocus : "";
+  return base + cov + "\n\nThe Board's dominant signal is: "+dominantSignal+countNote+fallbackFocus;
 }
 
 

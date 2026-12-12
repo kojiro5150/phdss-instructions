@@ -12,7 +12,10 @@ const ECON=["budget","cost","savings","affordability","efficiency","return on in
 
 const PIN_LIVED="94c5851146d849957af9610935a85f674c6ab05d";
 const PIN_BASELINE="22b662999e01462fc4008446885a38df2cf735ad";
-const expectedSourceForFile=(file,overrides)=>overrides&&overrides[file]||((file==="lived.md")?PIN_LIVED:PIN_BASELINE);
+const PIN_D3_SYNTHESIS="4ef27e91546aad3dd52db27e186233011c6f9230";
+// Overrides are independently supplied by the caller for historical verification,
+// never inferred from the manifest. Default policy is the current E02 pins.
+const expectedSourceForFile=(file,overrides)=>overrides&&overrides[file]||((file==="lived.md")?PIN_LIVED:(file==="surfacemap.md"||file==="probe.md")?PIN_D3_SYNTHESIS:PIN_BASELINE);
 const sha=v=>crypto.createHash("sha256").update(Buffer.from(String(v??""),"utf8")).digest("hex");
 const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
 function adaptive(text){const s=String(text||"").toLowerCase();if(AI.some(k=>s.includes(k)))return"digital";const d=DIGITAL.some(k=>s.includes(k));const e=ECON.some(k=>s.includes(k));if(d&&e)return"economics";if(d)return"digital";if(POLICY.some(k=>s.includes(k)))return"policy";if(e)return"economics";return"behaviour";}
@@ -278,14 +281,43 @@ export async function verifyGovernanceProvenance({manifest,stageRecords,expected
   return {schema:isRC2?"phdss.governance-provenance-verification.v3":"phdss.governance-provenance-verification.v2",decision_id:manifest.decision_id,run_provenance_status:failures.length?"INVALID":"VALID",verification_context:verificationContext,ledger_verification:ledgerVerification,stages,failures};
 }
 
+// Historical source policy is an independent reviewer input, not a manifest field.
+export function parseVerificationCliArgs(argv,maxPositionals) {
+  const positionals=[];
+  let policyPath=null;
+  for(let i=0;i<argv.length;i++){
+    const arg=argv[i];
+    if(arg==="--expected-sources"){
+      if(policyPath!==null||!argv[i+1]||argv[i+1].startsWith("--"))throw new Error("--expected-sources requires one JSON file");
+      policyPath=argv[++i];
+    } else if(arg.startsWith("--"))throw new Error("unknown option: "+arg);
+    else positionals.push(arg);
+  }
+  if(positionals.length>maxPositionals)throw new Error("too many positional arguments");
+  let expectedInstructionSources=null;
+  if(policyPath!==null){
+    const policy=JSON.parse(fs.readFileSync(policyPath,"utf8"));
+    // E05 covers the two superseded pins only; all nineteen others retain
+    // their independent existing expectations. No wildcard or manifest input.
+    if(!policy||typeof policy!=="object"||Array.isArray(policy)||Object.keys(policy).length===0)throw new Error("expected sources must be a nonempty JSON object");
+    for(const [file,commit] of Object.entries(policy)){
+      if(!["surfacemap.md","probe.md"].includes(file)||typeof commit!=="string"||!/^[0-9a-f]{40}$/.test(commit))throw new Error("invalid historical source expectation: "+file);
+    }
+    expectedInstructionSources=Object.freeze({...policy});
+  }
+  return {positionals,expectedInstructionSources};
+}
+
 const invoked=process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href;
 if(invoked){
-  const manifestPath=process.argv[2],stagesDir=process.argv[3],expectedDeployment=process.argv[4]||null,repoSlug=process.argv[5]||"kojiro5150/phdss-instructions",ledgerPath=process.argv[6]||null;
-  if(!manifestPath||!stagesDir){console.error("Usage: node scripts/verify-governance-provenance-v2.mjs <manifest.json> <stages-dir> [expected-deployment-sha] [repo-slug] [ledger.json]");process.exit(2);}
+  let cli;
+  try{cli=parseVerificationCliArgs(process.argv.slice(2),5);}catch(e){console.error(e.message);process.exit(2);}
+  const [manifestPath,stagesDir,expectedDeployment=null,repoSlug="kojiro5150/phdss-instructions",ledgerPath=null]=cli.positionals;
+  if(!manifestPath||!stagesDir){console.error("Usage: node scripts/verify-governance-provenance-v2.mjs <manifest.json> <stages-dir> [expected-deployment-sha] [repo-slug] [ledger.json] [--expected-sources independently-established.json]");process.exit(2);}
   const manifest=JSON.parse(fs.readFileSync(manifestPath,"utf8"));
   const stageRecords=fs.readdirSync(stagesDir).filter(n=>n.endsWith(".json")).map(n=>JSON.parse(fs.readFileSync(stagesDir+"/"+n,"utf8")));
   const ledgerDocument=ledgerPath?JSON.parse(fs.readFileSync(ledgerPath,"utf8")):null;
-  const result=await verifyGovernanceProvenance({manifest,stageRecords,expectedDeployment,repoSlug,ledgerDocument});
+  const result=await verifyGovernanceProvenance({manifest,stageRecords,expectedDeployment,repoSlug,ledgerDocument,expectedInstructionSources:cli.expectedInstructionSources});
   console.log(JSON.stringify(result,null,2));
   if(result.failures.length) process.exit(1);
 }

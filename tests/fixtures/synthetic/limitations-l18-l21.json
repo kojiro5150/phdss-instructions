@@ -10,7 +10,9 @@
       "kind": "dominant_from_counts",
       "input": { "proceed": 4, "caution": 1, "halt": 4 },
       "observed": "PROCEED",
-      "note": "Open tie-semantics policy question; behaviour preserved by #90."
+      "expected_after_d3": "MIXED",
+      "note": "Open tie-semantics policy question; behaviour preserved by #90.",
+      "d3_note": "Historical observation retained; D3 changes prospective aggregate semantics."
     },
     {
       "id": "L18-NO-SIGNAL",
@@ -18,7 +20,9 @@
       "kind": "dominant_from_counts",
       "input": { "proceed": 0, "caution": 0, "halt": 0 },
       "observed": "CAUTION",
-      "note": "0 >= 0 satisfies the CAUTION branch; MIXED is unreachable."
+      "expected_after_d3": "UNKNOWN",
+      "note": "0 >= 0 satisfies the CAUTION branch; MIXED is unreachable.",
+      "d3_note": "Historical observation retained; D3 changes prospective aggregate semantics."
     },
     {
       "id": "L19-RHETORICAL-DIRECTIVE",
@@ -51,7 +55,9 @@
       "kind": "stress_from_epistemic",
       "input": "The evidence is not weak.",
       "observed_run": true,
-      "observed_reason": "Epistemic Audit detected major uncertainty"
+      "observed_reason": "Epistemic Audit detected major uncertainty",
+      "expected_after_e07_run": true,
+      "expected_after_e07_reason": "Lexical Epistemic cue: 'weak' (polarity and meaning unverified)"
     },
     {
       "id": "L20-NEGATED-COMPROMISED",
@@ -59,7 +65,9 @@
       "kind": "stress_from_epistemic",
       "input": "Epistemic Health Score: ADEQUATE. No compromised sources identified.",
       "observed_run": true,
-      "observed_reason": "Epistemic Audit detected major uncertainty"
+      "observed_reason": "Epistemic Audit detected major uncertainty",
+      "expected_after_e07_run": true,
+      "expected_after_e07_reason": "Lexical Epistemic cue: 'compromised' (polarity and meaning unverified)"
     },
     {
       "id": "L20-EXTRACTOR-LOWERCASE",
@@ -67,7 +75,9 @@
       "kind": "stress_vs_tally",
       "input": "**Recommendation Signal**: halt — synthetic rationale.",
       "observed_tally_halt": 0,
-      "observed_stress_reason": "1 director(s) signalled HALT"
+      "observed_stress_reason": "1 director(s) signalled HALT",
+      "expected_after_e07_run": true,
+      "expected_after_e07_reason": "Ambiguous Director signal-field cue: 'halt' (not a confirmed directional signal)"
     },
     {
       "id": "L20-EXTRACTOR-UNBOLDED",
@@ -75,7 +85,9 @@
       "kind": "stress_vs_tally",
       "input": "Recommendation Signal (final): HALT — synthetic rationale.",
       "observed_tally_halt": 0,
-      "observed_stress_reason": "1 director(s) signalled HALT"
+      "observed_stress_reason": "1 director(s) signalled HALT",
+      "expected_after_e07_run": true,
+      "expected_after_e07_reason": "Ambiguous Director signal-field cue: 'HALT' (not a confirmed directional signal)"
     },
     {
       "id": "L20-EXTRACTOR-NEGATED-HEADING",
@@ -83,7 +95,9 @@
       "kind": "stress_vs_tally",
       "input": "**HALT** conditions are not met in this analysis.",
       "observed_tally_halt": 0,
-      "observed_stress_reason": "1 director(s) signalled HALT"
+      "observed_stress_reason": "1 director(s) signalled HALT",
+      "expected_after_e07_run": true,
+      "expected_after_e07_reason": "Lexical Director risk heading: 'HALT' (polarity and meaning unverified)"
     },
     {
       "id": "L21-SINGLE-HALT-COMPRESSED",
@@ -99,7 +113,9 @@
       "kind": "tally",
       "input_signals": ["PROCEED", "PROCEED", "PROCEED", "PROCEED", "CAUTION", "HALT", "HALT", "HALT", "HALT"],
       "observed_dominant": "PROCEED",
-      "note": "A Board divided 4 to 4 is reported with a single dominant word."
+      "expected_dominant_after_d3": "MIXED",
+      "note": "A Board divided 4 to 4 is reported with a single dominant word.",
+      "d3_note": "D3 changes the aggregate; L-21 representation remains separately governed."
     }
   ]
 }

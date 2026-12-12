@@ -1,7 +1,7 @@
 # PHDSS v2.0 — Governance Record Contract
 
 Status: runtime structural contract  
-Contract version: `1.0.0`
+Contract version: `1.1.0` (E03 draft; additive vocabulary, no payload fields changed)
 
 ## Purpose
 
@@ -34,7 +34,7 @@ The nested `governance_record` requires:
 
 `key_discovery`, `primary_tension`, `signal_rationale`, `room_should_discuss`, `most_likely_to_benefit`, `most_exposed_to_failure`, `non_negotiable_conditions`, `governance_implication`.
 
-Director signals are structurally limited to `PROCEED`, `CAUTION`, `HALT`, or `FAILED`. They remain domain advisory signals, not institutional decisions.
+Director signals are structurally limited to `PROCEED`, `CAUTION`, `HALT`, `NOT APPLICABLE`, `UNDEFINED`, or `FAILED`. Only the first three are directional. NOT APPLICABLE denotes an explicitly out-of-mandate result, UNDEFINED means no usable explicit signal (including contradictory signals), FAILED denotes execution failure. All remain analytical states, not institutional decisions. E03 uses a common source classification for the authoritative tally and Director compression; model-mediated mismatches are rejected, not silently repaired. Existing four-state records remain structurally readable; historic records are not reclassified. Aggregate fields unchanged: failed Director results remain included in the existing undefinedCount coverage bucket, while individual FAILED remains distinct. No confidence semantics change.
 
 ### 2. Synthesis Brief
 

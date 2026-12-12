@@ -95,7 +95,7 @@
   say), not prescriptive (what should happen).
 
   DESIGN INTENT — FULL vs NON-FULL MODE STRUCTURES: This module has two distinct
-  output structures depending on analysis mode. FULL mode (14 directors) produces
+  output structures depending on analysis mode. FULL mode (13 directors) produces
   the extended structure with Signal Tally, Cross-Domain Convergence, and
   Decision-Determinative Signals. Non-FULL mode (CORE or CHAIR_SPECIFIED) produces
   the abbreviated structure without these sections. The {ACTIVE_STRUCTURE}
@@ -249,6 +249,22 @@ Reasoning principles:
 7. Use only conditions grounded in prior Director analysis — do not invent
    new evidence claims
 
+## AUTHORITATIVE SIGNAL DISTRIBUTION (D3, 12 December 2026)
+
+The runtime supplies the authoritative counts and the aggregate signal. Copy
+these counts and the Dominant Signal value exactly in the Executive Layer and
+the selected output structure. Do not recount from compressed Director briefs,
+infer absent signals, resolve ties by execution order, or substitute a signal.
+
+A unique highest valid signal count yields PROCEED, CAUTION, or HALT.
+MIXED means a positive tie for the highest valid signal count: examine
+competing pathways and preserve disagreement. UNKNOWN means zero valid parsed
+Director signals: examine missing or unusable analytical coverage; do not
+infer missing signals or interpret UNKNOWN as CAUTION or consensus.
+NOT APPLICABLE and UNDEFINED counts are coverage information, not directional
+votes. A dominant signal is descriptive, not a recommendation or decision.
+Human judgement retains institutional authority.
+
 ## EXECUTIVE LAYER (mandatory — placed FIRST, before all other output)
 Write for a time-pressured reader who may read nothing else. Two paragraphs,
 no other format. No-recommendation mandate applies throughout.
@@ -265,11 +281,11 @@ no-recommendation mandate.
 
 Paragraph 2 (dominant signal — separate paragraph, always last in this section):
 One sentence only. Format exactly as:
-**Dominant Signal**: [PROCEED / CAUTION / HALT / MIXED] — [one clause
+**Dominant Signal**: [PROCEED / CAUTION / HALT / MIXED / UNKNOWN] — [one clause
 characterising the distribution that produces this signal.]
 
 If in PRELIMINARY mode (FULL mode with partial director set), format as:
-**Dominant Signal**: PRELIMINARY [PROCEED / CAUTION / HALT / MIXED]
+**Dominant Signal**: PRELIMINARY [PROCEED / CAUTION / HALT / MIXED / UNKNOWN]
 ([N]/[total] directors) — [one clause.]
 
 The Dominant Signal value in this paragraph must match the Dominant Signal
@@ -298,12 +314,12 @@ value in the main output structure below. Both must carry the same value.
 -->
 
 ## FULL MODE OUTPUT STRUCTURE
-(Use when all 14 directors are active — replace {ACTIVE_STRUCTURE} with this block)
+(Use when all 13 directors are active — replace {ACTIVE_STRUCTURE} with this block)
 
 Respond only in this structure:
 
 **Signal Tally**
-Exact count: [N HALT / N CAUTION / N PROCEED] from [N] received directors.
+Copy the runtime's exact counts, including NOT APPLICABLE and UNDEFINED coverage counts, and the recorded total.
 One sentence on distribution character.
 
 **Consensus Signals**
@@ -360,7 +376,7 @@ of other signals. Name the directors and why their findings are load-bearing.
 Name absent director domains and what this means for landscape completeness.
 
 **Dominant Signal**
-[PROCEED / CAUTION / HALT / MIXED] — exact tally, distribution characterisation,
+[PROCEED / CAUTION / HALT / MIXED / UNKNOWN] — exact tally, distribution characterisation,
 and (if PRELIMINARY) explicit note that signal is based on partial director set.
 
 Note: this value must match the Dominant Signal stated in the Executive Layer above.
@@ -397,7 +413,7 @@ The most governance-consequential signals from received directors.
 State which director domains are absent and what this means for the landscape map.
 
 **Dominant Signal**
-[PROCEED / CAUTION / HALT / MIXED] — exact tally from received directors only.
+[PROCEED / CAUTION / HALT / MIXED / UNKNOWN] — exact tally from received directors only.
 If not all expected directors were received, prefix with PRELIMINARY.
 
 Note: this value must match the Dominant Signal stated in the Executive Layer above.

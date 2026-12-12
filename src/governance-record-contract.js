@@ -6,9 +6,9 @@
  * Authority semantics remain governed by authority-contract.js.
  */
 
-export const GOVERNANCE_RECORD_CONTRACT_VERSION = "1.0.0";
+export const GOVERNANCE_RECORD_CONTRACT_VERSION = "1.1.0";
 
-export const DIRECTOR_SIGNALS = Object.freeze(["PROCEED","CAUTION","HALT","FAILED"]);
+export const DIRECTOR_SIGNALS = Object.freeze(["PROCEED","CAUTION","HALT","NOT APPLICABLE","UNDEFINED","FAILED"]);
 export const CONFIDENCE_LEVELS = Object.freeze(["HIGH","MEDIUM","LOW"]);
 
 export const SYNTHESIS_VERDICT_FIELDS = Object.freeze({
@@ -92,7 +92,7 @@ export const BOARD_RECORD_FIELDS = Object.freeze([
 /**
  * @typedef {Object} DirectorBrief
  * @property {string} director
- * @property {"PROCEED"|"CAUTION"|"HALT"|"FAILED"} signal
+ * @property {"PROCEED"|"CAUTION"|"HALT"|"NOT APPLICABLE"|"UNDEFINED"|"FAILED"} signal
  * @property {"HIGH"|"MEDIUM"|"LOW"} confidence
  * @property {string} core_judgment
  * @property {string[]} critical_risks
@@ -190,7 +190,7 @@ export function validateDirectorBriefObject(value) {
     requireStringArray(value,field,errors,"");
   });
   if (isString(value.signal) && DIRECTOR_SIGNALS.indexOf(value.signal.toUpperCase())===-1) {
-    errors.push("signal must be PROCEED, CAUTION, HALT, or FAILED");
+    errors.push("signal must be PROCEED, CAUTION, HALT, NOT APPLICABLE, UNDEFINED, or FAILED");
   }
   if (isString(value.confidence) && CONFIDENCE_LEVELS.indexOf(value.confidence.toUpperCase())===-1) {
     errors.push("confidence must be HIGH, MEDIUM, or LOW");

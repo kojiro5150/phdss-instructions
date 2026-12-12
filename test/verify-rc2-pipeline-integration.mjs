@@ -10,7 +10,8 @@ import { validDirectorBrief } from "./fixtures/governance-record-contracts.js";
 
 const loaded={},sources={};
 for(const [key,file] of Object.entries(INSTRUCTION_FILES)){
-  const commit=key==="lived"?INSTRUCTION_COMMIT:BASELINE_INSTRUCTION_COMMIT;
+  // Independent expected routing for the approved E02 instruction commit.
+  const commit=key==="lived"?INSTRUCTION_COMMIT:(key==="surfacemap"||key==="probe")?"4ef27e91546aad3dd52db27e186233011c6f9230":BASELINE_INSTRUCTION_COMMIT;
   loaded[key]="INVENTED INSTRUCTION "+file;
   sources[key]={file,commit,url:"https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+commit+"/"+file};
 }
@@ -48,7 +49,7 @@ const runtime={
   repairChairDecisionBoundaryImpl:async text=>text,
   nowImpl:()=> "2026-11-22T00:00:00.000Z",
   apiCallImpl:async(system,user)=>{
-    if(user.startsWith("Director:"))return {text:JSON.stringify(validDirectorBrief)};
+    if(user.startsWith("Director:"))return {text:JSON.stringify({...validDirectorBrief,signal:"CAUTION"})};
     const label=user.match(/^Module: ([^\n]+)/)?.[1];
     if(!label||!SYNTHESIS_VERDICT_FIELDS[label])throw new Error("unexpected compression module: "+label);
     return {text:JSON.stringify({
