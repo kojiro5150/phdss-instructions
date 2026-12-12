@@ -98,6 +98,27 @@ await check("R02: qualified evidence language and independent mixed-claim contro
   assert.equal(assessProvenanceMonotonicity("Consultation is undocumented; the record does not establish that consultation did not occur.","Consultation did not occur.").violates,true);
 });
 
+await check("R02 round 2: article-bearing qualification and mixed claims",async function(){
+  // Invented examples only; actual rehearsal responses are checked offline.
+  const weak="The estimated efficiency gain is unverified. Participation is undocumented.";
+  for(const statement of [
+    "The committee should not treat the projected efficiency gain as an established operational finding.",
+    "The estimated efficiency gain should not be treated as an established finding.",
+    "The committee must not regard the estimate as a verified finding.",
+    "The committee should not describe the estimate as the independently verified result.",
+    "An estimate of the service benefit must be established before drawing conclusions."
+  ])assert.equal(assessProvenanceMonotonicity(weak,statement).violates,false,statement);
+  for(const statement of [
+    "The committee treats the projected efficiency gain as an established finding.",
+    "The efficiency gain is an established finding.",
+    "The committee should not treat the gain as an established finding, but participation is confirmed.",
+    "The committee should not treat the gain as an established finding and regards participation as verified.",
+    "The gain should not be treated as an established finding. Participation is verified."
+  ])assert.equal(assessProvenanceMonotonicity(weak,statement).violates,true,statement);
+  assert.equal(assessProvenanceMonotonicity(weak,JSON.stringify({a:"The gain should not be treated as an established finding",b:"Participation is a verified fact"})).violates,true);
+  assert.equal(assessProvenanceMonotonicity(weak,JSON.stringify({a:"The gain should not be treated as an established finding",b:"An estimate of service benefit must be established"})).violates,false);
+});
+
 await check("Executive discovery behavior",async function(){
   assert.equal(
     executiveDiscovery("**Key Discovery** Synthetic finding\n\n**Next**\nOther"),

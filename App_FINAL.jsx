@@ -273,6 +273,16 @@ function exportFullDashboard(d, decision, decisionId, decisionSignal, orgContext
   var stressRan = stressTestResult ? stressTestResult.run : d.stress_test_ran;
   var stressReason = stressTestResult ? stressTestResult.reason : d.stress_test_reason;
   var measurement=governanceMeasurementPresentation(d);
+  // The export consumes the same presentation data as the dashboard.
+  // Missing extraction metadata (including legacy measurement-only inputs)
+  // is unverified, never an assertion that there were no findings.
+  var metaFindings=d.metaFindings||{};
+  var findingSummary=function(key){
+    var finding=metaFindings[key];
+    if(finding&&typeof finding.summary==="string"&&finding.summary)return finding.summary;
+    var items=finding&&Array.isArray(finding.items)?finding.items:[];
+    return (items.length?items.length+" extracted; ":"")+"Extraction unverified — inspect full META";
+  };
   var rows = [
     "GOVERNANCE SCORECARD","--------------------",
     "  Analysis Mode:          "+d.analysisMode,
@@ -291,8 +301,8 @@ function exportFullDashboard(d, decision, decisionId, decisionSignal, orgContext
     // m3 FIX: Fragility score context label — adds parenthetical indicating
     // whether score applies to the decision trajectory under analysis.
     "  Fragility Score:        "+(d.fragScore!=="-"?d.fragScore+"/10 (applies to decision trajectory under analysis)":stressRan?"Not extracted from Stress Test output":"N/A (Stress Test not run)"),
-    "  Conflicts Detected:     "+logicalFindingSummary(d.metaFindings.conflicts),
-    "  Assumptions Exposed:    "+logicalFindingSummary(d.metaFindings.assumptions)+(d.assumptions.length>0?"\n"+d.assumptions.map(function(a,i){return "    "+(i+1)+". "+a.replace(/^\d+\.\s*/,"");}).join("\n"):""),
+    "  Conflicts Detected:     "+findingSummary("conflicts"),
+    "  Assumptions Exposed:    "+findingSummary("assumptions")+(d.assumptions.length>0?"\n"+d.assumptions.map(function(a,i){return "    "+(i+1)+". "+a.replace(/^\d+\.\s*/,"");}).join("\n"):""),
     "  Integration Signal:     "+d.integrationSignal+(d.integrationRationale?" — "+d.integrationRationale:""),
     "  Decision Brief Status:  "+d.decisionBriefStatus+(d.decisionBriefClause?" — "+d.decisionBriefClause:""),
     "  Director Signal Distribution: "+d.haltCount+" HALT / "+d.cautionCount+" CAUTION / "+d.proceedCount+" PROCEED"+(d.probeVerdict?" — Probe verdict: "+d.probeVerdict:""),
@@ -319,9 +329,10 @@ function exportFullDashboard(d, decision, decisionId, decisionSignal, orgContext
     d.omittedDirectors.forEach(function(name) { rows.push("  "+name+" (not included in this run)"); });
   }
   [["CROSS-DOMAIN CONFLICTS","conflicts"],["HIDDEN ASSUMPTIONS","assumptions"],["REASONING GAPS","gaps"],["UNRESOLVED TENSIONS","tensions"]].forEach(function(pair){
-    const finding=d.metaFindings[pair[1]];
-    rows.push("",pair[0],"----------------------","  Extraction: "+logicalFindingSummary(finding));
-    finding.items.forEach(function(item,i){rows.push("  "+(i+1)+". "+item);});
+    const finding=metaFindings[pair[1]];
+    rows.push("",pair[0],"----------------------","  Extraction: "+findingSummary(pair[1]));
+    const items=finding&&Array.isArray(finding.items)?finding.items:[];
+    items.forEach(function(item,i){rows.push("  "+(i+1)+". "+item);});
   });
   rows.push("","DECISION CONDITIONS","-------------------");
   (d.conditions.length ? d.conditions : ["None specified"]).forEach(function(c,i) { rows.push("  "+(i+1)+". "+c); });
@@ -470,6 +481,8 @@ function parseDashboard(decision, dirOutputs, meta, stress, chair, dialogueHisto
     gaps:extractLogicalFindingState(metaText,"Reasoning Gaps"),
     tensions:extractLogicalFindingState(metaText,"Unresolved Tensions")
   };
+  // Compute once from the canonical extraction state, retaining status and items.
+  Object.values(metaFindings).forEach(function(finding){finding.summary=logicalFindingSummary(finding);});
   var conflicts=metaFindings.conflicts.items;
   var assumptions=metaFindings.assumptions.items;
   var gaps=metaFindings.gaps.items;

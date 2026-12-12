@@ -40,10 +40,12 @@ function clausePrefix(text,index){
   return text.slice(Math.max(0,index-180),index)
     .split(/[.;!?\n]|\b(?:but|however|whereas|although|nevertheless)\b|,\s*(?:and|or)\s+/i).at(-1);
 }
+// Permit a bounded article/modifier sequence in a negated complement, not
+// arbitrary intervening text or a later independent proposition.
 function qualifiedStrong(prefix){
   return /\b(?:not(?:\s+(?:yet|been|independently)){0,3}|never|(?:cannot|can't|could not|may not|might not|must|should|would|could|may|might|will need to|needs? to|has to|have to|is to|remains? to)\s+(?:yet\s+)?be|not\s+be|not\s+been)\s*$/i.test(prefix)
-    || /\b(?:should not|must not|cannot|do not|does not)\s+(?:treat|regard|describe|characterise|characterize|present|classify)\b[^,;.!?\n]{0,120}\bas\s*$/i.test(prefix)
-    || /\b(?:should not|must not|cannot)\s+be\s+(?:treated|regarded|described|characterised|characterized|presented|classified)\s+as\s*$/i.test(prefix)
+    || /\b(?:should not|must not|cannot|do not|does not)\s+(?:treat|regard|describe|characterise|characterize|present|classify)\b(?:(?!\b(?:as|and|or)\b)[^,;.!?\n]){1,120}\bas\s+(?:(?:a|an|the)\s+)?(?:(?:independently|fully|conclusively|definitively|empirically|formally|already|well)\s+){0,2}$/i.test(prefix)
+    || /\b(?:should not|must not|cannot)\s+be\s+(?:treated|regarded|described|characterised|characterized|presented|classified)\s+as\s+(?:(?:a|an|the)\s+)?(?:(?:independently|fully|conclusively|definitively|empirically|formally|already|well)\s+){0,2}$/i.test(prefix)
     || /\b(?:if|unless|until|provided that)\b[^,;.!?\n]{0,120}\b(?:is|are|was|were|be|been)\s*$/i.test(prefix);
 }
 function hasStrongAssertion(text){
