@@ -69,6 +69,34 @@ await check("Synthetic provenance monotonicity fixture",async function(){
   assert.ok(ids.has("permitted-confidence-downshift"));
 });
 
+await check("R02: qualified evidence language and independent mixed-claim controls",async function(){
+  const weak="The modelled saving remains unverified. Resident consultation has not been documented.";
+  for(const statement of [
+    "The saving is not established.",
+    "The saving must be established.",
+    "The committee should not treat the saving as established.",
+    "The saving should not be treated as established.",
+    "The saving is not yet independently verified.",
+    "If the saving is confirmed, uncertainty can be reconsidered.",
+    "Resident consultation remains undocumented.",
+    "Resident consultation is absent from the supplied record.",
+    "The supplied record does not establish that resident consultation did not occur."
+  ])assert.equal(assessProvenanceMonotonicity(weak,statement).violates,false,statement);
+  for(const statement of [
+    "The saving is established.",
+    "The saving is not established, but the consultation is confirmed.",
+    "The saving is not established and consultation is confirmed.",
+    "The saving must be established. The consultation is verified.",
+    "Resident consultation has not occurred.",
+    "Resident consultation did not occur.",
+    "Consultation remains undocumented, but consultation did not occur."
+  ])assert.equal(assessProvenanceMonotonicity(weak,statement).violates,true,statement);
+  assert.equal(assessProvenanceMonotonicity(weak,JSON.stringify({a:"The saving is not established",b:"Consultation is verified"})).violates,true);
+  assert.equal(assessProvenanceMonotonicity(weak,JSON.stringify({a:"The saving must be established",b:"Consultation remains undocumented"})).violates,false);
+  assert.equal(assessProvenanceMonotonicity("Consultation did not occur. Its consequences are unknown.","Consultation did not occur.").violates,false);
+  assert.equal(assessProvenanceMonotonicity("Consultation is undocumented; the record does not establish that consultation did not occur.","Consultation did not occur.").violates,true);
+});
+
 await check("Executive discovery behavior",async function(){
   assert.equal(
     executiveDiscovery("**Key Discovery** Synthetic finding\n\n**Next**\nOther"),
