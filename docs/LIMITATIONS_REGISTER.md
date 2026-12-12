@@ -783,6 +783,8 @@ Reviewer reports stricter E03 source classification differs from dashboard and s
 
 **Bounded correction:** R02 distinguishes qualified language from affirmative strengthening, adds targeted documentation-gap and unsupported non-occurrence checks and preserves mixed-claim scrutiny. Existing six-case monotonicity fixture and new isolated targeted checks passed; full suite pending. Residual false positives/negatives, lexical co-occurrence and proposition-level ambiguity remain. R03 mitigates downstream source loss on unusable compression, not display omissions or all semantic errors. Comparator is not compressed; R04 separately addresses its instruction.
 
+**12 December 2026 — independent review at `eb1696a4e0c6e1155253bd0cb03285a68e579020`:** R02's first correction still rejected both actual rehearsal compressions because an article intervened between “as” and the evidence-status term. PA authorised one bounded precision correction with invented equivalent tests and restricted actual-output replay. A separate false-negative pattern, “No consultation took place”, is not caught by the current non-occurrence vocabulary. Record this residual gap; no additional detector engineering authorised for that pattern. Neither correction nor guard silence establishes semantic compliance.
+
 **Control:** Inspect rejected/selected compression responses and exact source hashes under D6. Review unsupported absence and strengthening throughout Director, synthesis, Chair and Comparator outputs. Do not interpret guard silence, a passing lexical test or instruction wording as proof of semantic compliance. Return consequential defects to PA.
 
 ---
