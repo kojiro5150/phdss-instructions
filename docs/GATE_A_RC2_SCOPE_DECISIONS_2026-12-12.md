@@ -35,4 +35,18 @@ Only assertions encoding superseded D3 semantics may be changed under the origin
 
 **Outstanding scope decisions (not the engineering delegation rule Decision 7):** D7 (remaining limitation dispositions), D8, D9, D10, D11, D12, D13, D14 and D16. Formal validation-protocol adoption and actual custody/provider controls remain prerequisites for first eligible live run. Register completeness/accuracy and all seven gate determinations remain reserved. No candidate freeze, tag, deployment, fixture registration, live run, transfer or merge authorised.
 
+## Corrective dispositions — independent review round 1, 12 December 2026
+
+Protocol Authority approved A–E in the working session after conditional passes on PRs #100 and #101. These do not authorise merge or a second independent review before the corrected work is ready.
+
+| Disposition | Approved scope |
+|---|---|
+| A | Probe receives authoritative counts and highest tied set; unique PROCEED challenges proceeding; unique CAUTION/HALT challenges inaction; CAUTION/HALT tie examines inaction and distinguishes conditional action/rejection; PROCEED-containing ties examine competing pathways; three-way tie examines all; UNKNOWN examines unusable/missing coverage. Aggregate D3 unchanged. |
+| B | Preserve six distinct individual Director states; prepare exact expanded schema/producer/consumer/test mandate for separate implementation approval. |
+| C | Narrow UI signal-colour and canonical PRELIMINARY parsing corrections; neutral MIXED/UNKNOWN; actual leading signal determines colour, not explanatory words. No wider UI redesign. |
+| D | Register newly confirmed fallback signal attribution (L-31) and canonical preliminary parsing defect (L-32); no automatic closure. |
+| E | Prepare expanded exact-path immutable instruction alignment mandate for separate approval; no instruction or pin changes yet. |
+
+E01-1 through E01-7 are the independent review findings; apply only authorised corrections in existing path boundaries. D3 and corrective approval A–E authorise replacement of superseded D3 assertions with equally or more demanding prospective checks; preserve original fixture observations/notes and all unrelated checks. No unrelated test weakening is authorised. The immutable instruction bridge remains draft-only. E01-3 implementation and E02 require separate approval. Re-review the exact integrated head and register before any separate merge determination.
+
 **Evidence:** source and docs inspected at baseline; L-30 caps and source-hash capture verified in code, not exercised end-to-end. No validation evidence is created by this document.

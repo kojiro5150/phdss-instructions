@@ -683,6 +683,31 @@ The independent replay of RC1 established a specific consequential instance: **f
 
 ---
 
+## L-31 — Director fallback can attribute a signal not expressed by the source
+
+**Classification:** Signal integrity / downstream deliberative reasoning.
+**Status:** OPEN — source-confirmed; correction principle approved (B), expanded engineering mandate not yet authorised.
+**Evidence:** `src/runtime/governance-compression.js` deterministicDirectorBrief at reviewed E01 head `225802bfaabfe4dd9295282fcab616a1554858c8` (also present at baseline `4964804`); `src/signal-tally.js`; `src/governance-record-contract.js`. Independent review E01-3, 12 December 2026.
+**Limitation:** Fallback assigns CAUTION when a valid Recommendation Signal is not matched; case-insensitive extraction also differs from the authoritative tally's extraction. The individual brief schema currently allows only PROCEED, CAUTION, HALT and FAILED. A brief may therefore convey a directional signal not supported by the authoritative tally or original analysis. A genuine failure, valid NOT APPLICABLE result and absence of a valid signal are not equivalent.
+**Consequence:** An UNKNOWN aggregate can coexist with directional CAUTION briefs supplied to the Surface Map and Probe. Downstream analysis may be influenced by an invented signal.
+**Containment:** Use authoritative counts/tied set rather than infer direction from briefs. Inspect original Director outputs against compressed signals; flag mismatch and do not rely on false directional attribution. This is not a complete control over all downstream reasoning.
+**Approved correction principle:** Six distinct individual states (PROCEED, CAUTION, HALT, NOT APPLICABLE, UNDEFINED, FAILED); no invented directional signal. Implementation and contract/test scope require separate approval. Assess model-mediated compression as well as fallback.
+**Closure evidence:** Separately authorised schema/producer/consumer changes, positive and negative source-integrity tests, independent exact-head review and candidate evidence. No closure claimed.
+
+---
+
+## L-32 — Canonical PRELIMINARY Dominant Signal format can be lost in parsing
+
+**Classification:** Governance presentation and extraction integrity.
+**Status:** OPEN — source-confirmed at baseline and reviewed E01 head; narrow parsing correction authorised (C), evidence pending.
+**Evidence:** Pinned `surfacemap.md` at `22b662999e01462fc4008446885a38df2cf735ad`, lines 266–276; `src/runtime/governance-compression.js` deterministicSynthesisBrief and `App_FINAL.jsx` extractStatusBadge at `225802bfaabfe4dd9295282fcab616a1554858c8`. Independent review E01-4, 12 December 2026.
+**Limitation:** The canonical preliminary format places the signal before the Director coverage fraction and explanatory separator. Existing regexes expect a separator before the signal. The prior synthetic test only exercised the latter form.
+**Consequence:** A valid preliminary signal can disappear from the compressed Governance Brief and status display; partial coverage and aggregate state may be misrepresented.
+**Containment:** Inspect the canonical source output and coverage; do not infer signal absence from missing badge or compressed field.
+**Closure evidence:** Correct extraction for canonical preliminary form (including coverage on same or next line), normal and previously accepted formats, all five aggregate values, negative controls, independent review and actual candidate presentation evidence. No closure from a draft or green CI alone.
+
+---
+
 ## Pre-pilot verification versus pilot human-factors evaluation
 
 **Pre-pilot technical checks:** (1) Track an npm-generated `package-lock.json`, use `npm ci` from a clean clone and record an unmodified-tree provenance build; (2) complete the actual synthetic Governance capture/export integration check and its CLI verification, acknowledging L-09; (3) demonstrate in the actual UI that L-01/L-02/L-08/L-11 disclosures are visible, unambiguous and readily accessible; and (4) update the canonical register and evidence record. These checks do **not** constitute Gate A acceptance.
@@ -719,4 +744,4 @@ Outstanding verification and update triggers before Gate A exit:
 - **Operator transfer:** Any missing operational knowledge discovered while drafting the Gate B Operator Guide or in the stranger test must be logged and assessed; Gate B findings must not be retrospectively described as Gate A validation.
 - **UI disclosure:** Verify that the transfer-facing limitations are intelligible and accessible in the actual UI; this register alone does not establish UI disclosure.
 
-**Protocol Authority review questions:** Are L-01–L-30 accurately characterised? Are there documented, evidenced omissions? Which open items are transfer blockers versus accepted limitations? Do not mark the register or Gate A exit COMPLETE before these questions are disposed of.
+**Protocol Authority review questions:** Are L-01–L-32 accurately characterised? Are there documented, evidenced omissions? Which open items are transfer blockers versus accepted limitations? Do not mark the register or Gate A exit COMPLETE before these questions are disposed of.
