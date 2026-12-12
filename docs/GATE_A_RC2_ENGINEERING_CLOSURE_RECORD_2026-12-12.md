@@ -1,8 +1,8 @@
 # PHDSS RC2 — Engineering Closure Record
 
 **Date:** 12 December 2026\
-**Status:** Revised draft after bounded review; targeted verification pending\
-**Engineering disposition:** COMPLETE\
+**Status:** Engineering closed by PA on 12 December 2026; final documentary reconciliation pending separate review/merge\
+**Engineering disposition:** COMPLETE AND CLOSED (E01–E08, R01–R04 and final correction round)\
 **Gate A:** NOT READY
 
 ## 1. Engineering acceptance
@@ -81,3 +81,14 @@ This record does not authorise repository changes, candidate freeze, tag, deploy
 ## 6. Post-rehearsal engineering reopening (12 December 2026)
 
 Sections 1–5 preserve historical E01–E08 acceptance. After the non-eligible rehearsal, PA authorised bounded R01–R04 under mandate v1.1. The dedicated correction branch now contains the candidate corrections; **engineering acceptance is pending**, not inherited from E01–E08. The exact work-package identities are in the consolidated PA decision record. R01, R02 and R04 have targeted isolated checks only. R03 full-source routing, full clean install/validation/build, restricted replay, historical fixture identity, source ancestry and independent exact-head review must be verified before a separate merge decision. The fourth pin is Comparator-only at `494152c8aebf0dc361ad5bdb357669110c5cc350`. The original candidate/tag and rehearsal artefacts remain historical; no eligible evaluation or external transfer is authorised. Gate A NOT READY.
+
+
+## 7. Final post-rehearsal engineering acceptance and closure (12 December 2026)
+
+Section 6 preserves the earlier pending state and is superseded for engineering acceptance by this section. PA accepted PR #103 at 98% confidence and formally closed engineering at 95% confidence (Option 1).
+
+The independent final review of PR #103 at `3b8576bb29e1f2e33353a4cf3a25def698408159` reported clean npm ci, unmodified npm run validate (all 42 steps) and npm run build, each exit 0, clean working tree, both actual Economics rejection cases now permitted by the revised guard, genuine-promotion and mixed-claim controls rejected, unchanged E06 test and historical dashboard fixture, and R01–R04 PASS. Raw independent local logs were not re-executed by ChatGPT. GitHub required check `validate-recovery-contract` directly verified successful on reviewed head (workflow 48964439058) and merged main (workflow 48964895947). Both reviewers confirmed exact merge parents `a08e344463ecaea6f93ccd360a8b0d18d5bcedfe` and `3b8576bb29e1f2e33353a4cf3a25def698408159`, tree `ae7e3dc8d03d3a3deea1b8bf7370a3072b7f105f`, all four pin commits reachable, original protected tag `rc2-gate-a` object `023dab2925074a8705d6284dcee7e6bda66a2791` unchanged and correction branch retained. Main `21c43083df5cd82e0d65dc960e8edf8f006badfa` is the accepted engineering baseline, not a frozen successor release.
+
+L-34 retains the observed false negative (“No consultation took place”) and the independent final review's non-blocking over-rejections of qualified coordinated subjects (e.g. “should not treat the plan and the saving as established”) and modifiers outside the bounded vocabulary (e.g. “as an economically established finding”). The guard recognises named articles and up to two named modifiers; passing the tested cases is not semantic reliability. Under L-30, full processed Director source is selected on unusable compression for the five affected synthesis consumers, subject to the conservative local 500,000 serialized UTF-8 byte input guard. This mitigates downstream loss from false rejection but does not eliminate omissions in displayed compressed briefs, establish provider token accounting or prove semantic preservation. D6 remains mandatory, including source hashes, comparison with actual dispatched request text, residual display omissions, and explicit incomplete/blocked status when full-source dispatch is infeasible. Consequential defects return to PA.
+
+No standing authority to reopen engineering. Any subsequent defect requires PA disposition and fresh bounded Decision 7 authority. Remaining work is assurance and validation, not engineering. The 50-hour personal-time ceiling has 11 hours consumed and 39 remaining at closure; UX is separate. Independent Public Health Executive assessor nomination remains pending and blocks successor freeze under the latest PA direction. Confirm role eligibility, availability and willingness privately; record by role only. Final documentary reconciliation requires separate review/merge before successor selection. The clean successor-tag installation/validation/build, all 21 source checks, live capture and independent assessment are still outstanding. No successor tagging, deployment, live execution, Gate A acceptance, limitation closure or transfer authorised. Gate A NOT READY.

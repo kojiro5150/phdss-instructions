@@ -78,6 +78,10 @@ Specific forms include:
 
 ---
 
+**Final engineering closure, 12 December 2026 (L-03):** R04 merged under PA authority in `21c43083df5cd82e0d65dc960e8edf8f006badfa`, Comparator-only instruction pin `494152c8aebf0dc361ad5bdb357669110c5cc350`. Exact-head independent engineering acceptance and historical-source verification reported PASS. Downstream negative-scope review remains mandatory; prospective adherence not demonstrated. OPEN; no closure.
+
+---
+
 ## L-04 — Negative-scope scanner: limited and unvalidated coverage
 
 **Component:** `src/runtime/lived-negative-scope-guardrail.js`  
@@ -708,6 +712,10 @@ The independent replay of RC1 established a specific consequential instance: **f
 
 ---
 
+**Final engineering closure, 12 December 2026 (L-29):** R01 and P1 correction accepted and merged in PR #103 (`21c43083df5cd82e0d65dc960e8edf8f006badfa`). Independent restricted predecessor replay confirmed 4/4/4/5 named META findings, unchanged historical fixture and corrected extraction status; final clean validation and build reported PASS. Eligible successor UI/export source parity and independent Criterion 7 walkthrough remain outstanding; no closure.
+
+---
+
 ## L-30 — Deterministic Governance Brief fallback can omit consequential findings
 
 **Classification:** Information preservation / downstream reasoning and governance presentation.
@@ -722,6 +730,10 @@ The independent replay of RC1 established a specific consequential instance: **f
 ---
 
 **12 December 2026 — post-rehearsal mandate v1.1, L-30:** PA supersedes the earlier D5 RC3 deferral only for A+B. The predecessor rehearsal exposed heading-dependent deterministic fallback extraction loss, including economic sensitivity and incentive analysis. R03 routes complete processed Director source to all five affected synthesis consumers after unusable compression, including outer exception or absent brief; retains Director failure and missing-source distinctions and request provenance. Conservative local serialized UTF-8 size guard blocks affected dispatch when full source exceeds its limit; this is not provider token verification. Display extraction may still omit content through headings/caps; D6 inventory, exact source hash, omitted items and actual dispatched synthesis input comparison remain mandatory. No semantic preservation or closure claim; full integration and independent review pending.
+
+---
+
+**Final engineering closure, 12 December 2026 (L-30):** R03 accepted and merged in PR #103 (`21c43083df5cd82e0d65dc960e8edf8f006badfa`). Independent offline review reported preservation of full processed economics source, including previously omitted sensitivity and incentive analysis, in affected synthesis input paths; input-size guard blocks oversized requests rather than silently truncating. L-34 false rejections, including coordinated subjects and out-of-vocabulary qualification, may still trigger fallback. Full-source routing mitigates downstream loss subject to the conservative local 500,000 serialized UTF-8 byte guard; displayed brief heading/cap omissions and semantic errors remain possible. No exact provider token accounting or general semantic guarantee. D6 inventory, source hash, actual request comparison, omission significance and disclosure remain mandatory; consequential loss or blocked/unverifiable evidence returns to PA. OPEN pending eligible evidence; bounded A+B engineering accepted, other deferrals retained.
 
 ---
 
@@ -777,13 +789,15 @@ Reviewer reports stricter E03 source classification differs from dashboard and s
 
 **Classification:** Compression integrity / epistemic provenance.
 
-**Status:** OPEN — post-rehearsal R02 correction on unmerged branch, pending independent review and eligible validation.
+**Status:** OPEN — bounded R02 and round 2 engineering accepted and merged in PR #103 (`21c43083df5cd82e0d65dc960e8edf8f006badfa`); residual lexical limitations accepted with disclosure and D6 containment; eligible validation pending.
 
 **Observed:** Predecessor rehearsal exposed false positives for qualified negation/conditional/prospective evidentiary language, contributing to deterministic fallback. The lexical detector is not a semantic adjudicator.
 
 **Bounded correction:** R02 distinguishes qualified language from affirmative strengthening, adds targeted documentation-gap and unsupported non-occurrence checks and preserves mixed-claim scrutiny. Existing six-case monotonicity fixture and new isolated targeted checks passed; full suite pending. Residual false positives/negatives, lexical co-occurrence and proposition-level ambiguity remain. R03 mitigates downstream source loss on unusable compression, not display omissions or all semantic errors. Comparator is not compressed; R04 separately addresses its instruction.
 
 **12 December 2026 — independent review at `eb1696a4e0c6e1155253bd0cb03285a68e579020`:** R02's first correction still rejected both actual rehearsal compressions because an article intervened between “as” and the evidence-status term. PA authorised one bounded precision correction with invented equivalent tests and restricted actual-output replay. A separate false-negative pattern, “No consultation took place”, is not caught by the current non-occurrence vocabulary. Record this residual gap; no additional detector engineering authorised for that pattern. Neither correction nor guard silence establishes semantic compliance.
+
+**Final independent review and PA closure (12 December 2026):** At exact head `3b8576bb29e1f2e33353a4cf3a25def698408159`, both original rejected Economics compression responses passed the corrected guard offline, and genuine-promotion and mixed-claim controls remained rejected; complete clean validation/build reported PASS. The article-bearing complement and thousands separator correction are bounded, not general semantic verification. The guard still misses “No consultation took place” and now over-rejects qualified coordinated subjects such as “should not treat the plan and the saving as established”; qualification outside the named article/up-to-two-modifier vocabulary, e.g. “as an economically established finding”, may also be falsely rejected. PA accepted the residual observations with disclosure; no further detector work authorised. See L-30 for full-source routing and display/size residuals.
 
 **Control:** Inspect rejected/selected compression responses and exact source hashes under D6. Review unsupported absence and strengthening throughout Director, synthesis, Chair and Comparator outputs. Do not interpret guard silence, a passing lexical test or instruction wording as proof of semantic compliance. Return consequential defects to PA.
 
@@ -874,3 +888,5 @@ A = accepted with disclosure; B = remediated in code, pending applicable RC2 evi
 ## Post-rehearsal D7 treatment addendum (12 December 2026)
 
 The 33 original D7 rows remain the historical approved record. The PA v1.1 mandate adds L-34 and supersedes only the specific treatments below: L-01 record false positive (no detector amendment); L-03 extend negative-scope review downstream; L-29 reopen and correct named-section extraction/UI-export parity; L-30 bounded A+B correction with D6 retained (other RC3 deferrals unchanged); L-34 register lexical guard residuals and require review. All 34 entries must be reconciled before Gate A; no waiver, closure or automatic acceptance.
+
+**Final PA disposition, 12 December 2026:** PR #103 engineering acceptance 98%, formal engineering closure Option 1 at 95%. The original 33 D7 dispositions plus L-34 and dated supersessions remain operative. R01–R04 and final correction round accepted in code and merged, not automatically closed limitations. All 34 entries require applicable successor evidence and PA disposition; no waiver or new criterion. No standing engineering exception. Gate A NOT READY.
