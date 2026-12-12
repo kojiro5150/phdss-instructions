@@ -50,3 +50,43 @@ Protocol Authority approved A–E in the working session after conditional passe
 E01-1 through E01-7 are the independent review findings; apply only authorised corrections in existing path boundaries. D3 and corrective approval A–E authorise replacement of superseded D3 assertions with equally or more demanding prospective checks; preserve original fixture observations/notes and all unrelated checks. No unrelated test weakening is authorised. The immutable instruction bridge remains draft-only. E01-3 implementation and E02 require separate approval. Re-review the exact integrated head and register before any separate merge determination.
 
 **Evidence:** source and docs inspected at baseline; L-30 caps and source-hash capture verified in code, not exercised end-to-end. No validation evidence is created by this document.
+
+
+## Authority reconciliation and bounded post-stop decision — 12 December 2026 (D02)
+
+This dated addendum supersedes ONLY stale prospective implementation-status statements above, not historical decisions or gate criteria. Original authority was granted prospectively in the working conversation, not created retrospectively here. The repository record and PR descriptions were not updated when E02–E04 were authorised; this is an audit-trail omission by ChatGPT, not evidence of absent authority. Do not erase the chronology.
+
+**Original Protocol Authority reply:** “Authorise RC2-E03 and RC2-E02 within the specified path boundaries and Decision 7 controls. E03 first if both are authorised. No merge.”
+
+- **E03:** six individual source-classified states, additive Governance Record vocabulary, source-consistent model and deterministic compression; preserve aggregate count fields, historical compatibility and unrelated acceptance tests. Exact permitted paths: `src/signal-tally.js`, `src/governance-record-contract.js`, `src/runtime/governance-compression.js`, `src/pipeline.js`, `App_FINAL.jsx`, `test/verify-signal-tally.js`, `test/verify-governance-contracts.js`, `test/verify-governance-compression.js`, `test/fixtures/governance-record-contracts.js`, `test/verify-pipeline.js`, `docs/GOVERNANCE_RECORD_CONTRACT.md`, `docs/LIMITATIONS_REGISTER.md`. Implementation commit `a46684b01c12627d9be936d6044d3be6497cfdca`.
+- **E02:** two immutable instructions, resolve placeholders, independent per-file source expectations and hashes, preserve other nineteen sources, historical verification and unrelated tests. Exact permitted paths: `surfacemap.md`, `probe.md`, `src/runtime/instruction-loader.js`, `src/prompt-builders.js`, `scripts/verify-governance-provenance-v2.mjs`, `test/verify-runtime-orchestration.js`, `test/verify-rc2-provenance-bundle.mjs`, `test/verify-prompt-builders.js`, `test/verify-deployment-provenance.mjs`, `test/fixtures/prompt-builder-equivalence.js`, `docs/LIMITATIONS_REGISTER.md`. Instruction-only source commit `4ef27e91546aad3dd52db27e186233011c6f9230`; integration commit `3de46fd2e11a56b902c5c75933dffd1468656c6c`.
+- **E04:** subsequent explicit reply “Authorise RC2-E04 for test/verify-rc2-pipeline-integration.mjs only, as specified. Preserve all acceptance assertions, rerun validation and report the exact head. No merge.” Sole path `test/verify-rc2-pipeline-integration.mjs`. Commit `d66b6bb62e1b657784834ee386035f33b43ddbd2`. Correct synthetic CAUTION source/brief inconsistency and expected three-pin routing; retain all acceptance assertions. No runtime changes.
+
+The combined engineering PR at the round-two head touches 23 files, all within the union of approved scopes. Permission to touch a path is not permission for unrelated changes. R2-6's correction from 14 to 13 directors was a factual alignment with the runtime registry during E02, not separately identified in the original mandate. Record it explicitly for Protocol Authority scrutiny; D02 authorises this reconciliation, not a claim of prior specific approval.
+
+### Review chronology and evidence
+
+- Round 1: reviewer CONDITIONAL PASS on D01 at `1d8609ab90bdac448c338763e8a22f8080858681` and E01 at `225802bfaabfe4dd9295282fcab616a1554858c8`; A–E approved; D01-1–5 corrected, D01-6 registers L-31/L-32; E01-1–7 addressed through A–E/E02–E04. Preserve original findings and correction history.
+- Round 2: reviewer CONDITIONAL PASS on D01 at `fcef3e272051f67b27ce96758a50a5a61849a51e` and engineering at `d66b6bb62e1b657784834ee386035f33b43ddbd2`. Reviewer reports clean lockfile installation, validation and build on both, matching pinned working-tree bytes, CDN content retrieval for two amended files (not CDN byte hashes), zero changed classifications in 26 calibration outputs, and aborted trial integration with a register conflict. These are reviewer-reported results, not independently rerun by ChatGPT. GitHub CI on the engineering head succeeded (run 48928818742). No eligible RC2 run or Gate A readiness established.
+- The original Decision 7 two-round delegation is exhausted. No automatic third round or ongoing correction authority.
+
+**New explicit Protocol Authority reply:** “Approve D02, E05, PIN, REVIEW as the new bounded Protocol Authority determination following the Decision 7 two-round stop. Documentation first, then authorised engineering. No merge, tag, deployment or live run.”
+
+D02 permits only `docs/GATE_A_RC2_SCOPE_DECISIONS_2026-12-12.md`, `docs/GATE_A_RC2_PREPARATION.md`, `docs/LIMITATIONS_REGISTER.md` and PR #100/#101 descriptions. E05 permits only `src/prompt-builders.js`, `test/verify-prompt-builders.js`, `scripts/verify-governance-provenance-v2.mjs`, `scripts/verify-governance-bundle.mjs`, `test/verify-rc2-provenance-bundle.mjs`, `App_FINAL.jsx`, `test/verify-signal-tally.js`, `src/signal-tally.js`, `docs/LIMITATIONS_REGISTER.md`. E05 restores compatible signal-analysis instructions, adds real pinned-prompt tests, exposes independently specified historical sources in both verifier CLIs and tests them, aligns dashboard classification, rejects invalid counts, and documents remaining discrepancies. No instruction file/pin change, stress-trigger algorithm change, wider UI redesign or unrelated weakening. Stop at any additional path or control change.
+
+PIN: future separately authorised merge must preserve `4ef27e91546aad3dd52db27e186233011c6f9230` in main ancestry by a merge commit, not squash/rebase. Verify reachability after any authorised merge and before branch deletion. This is not merge permission; keep branch intact.
+
+REVIEW: one final independent exact-head review under this new finite mandate, explicitly distinct from the exhausted original two-round delegation. No further automatic correction or review cycles. Residual findings return directly to Protocol Authority. Any post-review integration/head change requires explicit handling of Decision 7's exact-head review requirement; do not imply this exception authorises unreviewed merge or additional rounds.
+
+| Finding | Disposition under D02/E05/PIN/REVIEW |
+|---|---|
+| R2-1 | Record prospective authority and paths, correct both PR descriptions before merge. |
+| R2-2 | PIN preservation rule approved; reachability verification pending actual authorised merge. |
+| R2-3 | E05 restores authoritative-count interpretation, HALT domain clustering, consequential signals and absent-domain discipline. Record real prompt structure differs from RC1; review positive pinned-prompt tests. |
+| R2-4 | E05 exposes reviewer-supplied historical source expectations in both CLIs, not inferred from manifest. |
+| R2-5 | E05 aligns dashboard with authoritative source classifier. Stress trigger remains separate, potentially conservative but divergent; document under L-18/L-20/L-31. Reviewer observed 0/26 changed classifications, not proof of harmlessness. |
+| R2-6 | Record factual 13-director correction as above. |
+| R2-7 | Reconcile register after integration; preserve both branches' dated notes. No closure without evidence or register acceptance. |
+| R2-8 | E05 invalid counts throw; UNKNOWN reserved for zero valid signals. |
+
+Future integration: documentation first, engineering merge commit preserving ancestry; manually reconcile L-21/register conflict only under explicit integration authority. Verify exact resulting committed tree and reviewer evidence. No merge/tag/freeze/deployment/live run authorised. Before Gate A: clean tag-based validation, CDN byte-level verification of all 21 files, L-21/Criterion 7 UI disclosure, eligible fixture and live run, L-22/L-30 and remaining limitation dispositions, adopted protocol, custody/provider controls, final register acceptance and seven separate criteria determinations.

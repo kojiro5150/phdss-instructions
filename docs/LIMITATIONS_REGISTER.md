@@ -686,12 +686,12 @@ The independent replay of RC1 established a specific consequential instance: **f
 ## L-31 — Director fallback can attribute a signal not expressed by the source
 
 **Classification:** Signal integrity / downstream deliberative reasoning.
-**Status:** OPEN — source-confirmed; correction principle approved (B), expanded engineering mandate not yet authorised.
+**Status:** OPEN — source-confirmed; E03 explicitly authorised and implemented on engineering draft, round-two reviewer reports code correction; integrated acceptance and eligible candidate evidence pending. Historical B-only status superseded by D02.
 **Evidence:** `src/runtime/governance-compression.js` deterministicDirectorBrief at reviewed E01 head `225802bfaabfe4dd9295282fcab616a1554858c8` (also present at baseline `4964804`); `src/signal-tally.js`; `src/governance-record-contract.js`. Independent review E01-3, 12 December 2026.
 **Limitation:** Fallback assigns CAUTION when a valid Recommendation Signal is not matched; case-insensitive extraction also differs from the authoritative tally's extraction. The individual brief schema currently allows only PROCEED, CAUTION, HALT and FAILED. A brief may therefore convey a directional signal not supported by the authoritative tally or original analysis. A genuine failure, valid NOT APPLICABLE result and absence of a valid signal are not equivalent.
 **Consequence:** An UNKNOWN aggregate can coexist with directional CAUTION briefs supplied to the Surface Map and Probe. Downstream analysis may be influenced by an invented signal.
 **Containment:** Use authoritative counts/tied set rather than infer direction from briefs. Inspect original Director outputs against compressed signals; flag mismatch and do not rely on false directional attribution. This is not a complete control over all downstream reasoning.
-**Approved correction principle:** Six distinct individual states (PROCEED, CAUTION, HALT, NOT APPLICABLE, UNDEFINED, FAILED); no invented directional signal. Implementation and contract/test scope require separate approval. Assess model-mediated compression as well as fallback.
+**Approved correction principle:** Six distinct individual states (PROCEED, CAUTION, HALT, NOT APPLICABLE, UNDEFINED, FAILED); no invented directional signal. E03 subsequently explicitly authorised the contract/test scope; see D02 dated authority record. Assess model-mediated compression as well as fallback.
 **Closure evidence:** Separately authorised schema/producer/consumer changes, positive and negative source-integrity tests, independent exact-head review and candidate evidence. No closure claimed.
 
 ---
@@ -699,7 +699,7 @@ The independent replay of RC1 established a specific consequential instance: **f
 ## L-32 — Canonical PRELIMINARY Dominant Signal format can be lost in parsing
 
 **Classification:** Governance presentation and extraction integrity.
-**Status:** OPEN — source-confirmed at baseline and reviewed E01 head; narrow parsing correction authorised (C), evidence pending.
+**Status:** OPEN — source-confirmed at baseline; C correction implemented on engineering draft, round-two reviewer reports canonical parsing passes; actual candidate UI evidence and acceptance pending.
 **Evidence:** Pinned `surfacemap.md` at `22b662999e01462fc4008446885a38df2cf735ad`, lines 266–276; `src/runtime/governance-compression.js` deterministicSynthesisBrief and `App_FINAL.jsx` extractStatusBadge at `225802bfaabfe4dd9295282fcab616a1554858c8`. Independent review E01-4, 12 December 2026.
 **Limitation:** The canonical preliminary format places the signal before the Director coverage fraction and explanatory separator. Existing regexes expect a separator before the signal. The prior synthetic test only exercised the latter form.
 **Consequence:** A valid preliminary signal can disappear from the compressed Governance Brief and status display; partial coverage and aggregate state may be misrepresented.
@@ -707,6 +707,10 @@ The independent replay of RC1 established a specific consequential instance: **f
 **Closure evidence:** Correct extraction for canonical preliminary form (including coverage on same or next line), normal and previously accepted formats, all five aggregate values, negative controls, independent review and actual candidate presentation evidence. No closure from a draft or green CI alone.
 
 ---
+
+## D02 round-two residual evidence (12 December 2026)
+
+Reviewer reports stricter E03 source classification differs from dashboard and stress-trigger extraction for `PROCEED with conditions`, `CAUTION (conditional…)`, and `CAUTION/HALT`; informal NOT APPLICABLE mentions no longer count as explicit out-of-mandate results. 0/26 calibration outputs changed classification in the reviewer's sample; this does not establish future harmlessness. Relates to L-18, L-20 and L-31. E05 authorises dashboard alignment and invalid-count rejection only; separate stress-trigger extraction remains unchanged and must be disclosed as a risk-trigger heuristic, not authoritative tally. No disposition of L-20 closure implied. R2-7: after separately authorised integration retain dated L-18/L-21 notes from both branches and reconcile L-31/L-32 status against actual integrated code. No gate or register acceptance claimed.
 
 ## Pre-pilot verification versus pilot human-factors evaluation
 
