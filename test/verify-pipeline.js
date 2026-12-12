@@ -158,6 +158,56 @@ await check("stress trigger contract",async function(){
   assert.deepStrictEqual(shouldRunStressTest("CORE","neutral",[], "", "ADEQUATE", "BOARD REASONING SOUND", "ready"),{run:false,reason:"No stress triggers detected"});
 });
 
+
+await check("E07 conservative trigger evidence and fixed primary reason",async function(){
+  for(const mode of ["CORE","CHAIR_SPECIFIED"]){
+    const trigger=(directors=[],ep="",probe="",surface="",reality="",decision="neutral")=>shouldRunStressTest(mode,decision,directors.map(output=>({output})),surface,ep,probe,reality);
+    assert.deepStrictEqual(trigger([directorOutput("CAUTION")]),{run:false,reason:"No stress triggers detected"});
+    assert.equal(trigger([directorOutput("HALT"),directorOutput("HALT")],"**Epistemic Health Score**: WEAK","**Probe Verdict**: CONCLUSION CHALLENGED","high tension","capacity gap","emergency rollout").reason,"2 director(s) signalled HALT");
+    assert.equal(trigger([directorOutput("CAUTION"),directorOutput("CAUTION")],"**Epistemic Health Score**: WEAK").reason,"2 directors signalled CAUTION");
+    assert.equal(trigger([],"**Epistemic Health Score**: [WEAK] — synthetic","**Probe Verdict**: SIGNIFICANT GAPS","","","emergency rollout").reason,"Confirmed Epistemic Health Score: WEAK");
+    assert.equal(trigger([],"**Epistemic Health Score**\nCOMPROMISED").reason,"Confirmed Epistemic Health Score: COMPROMISED");
+    assert.equal(trigger([],"Epistemic Health Score: WEAK\n**Epistemic Health Score**: WEAK").reason,"Confirmed Epistemic Health Score: WEAK");
+    assert.match(trigger([],"**Epistemic Health Score**: ADEQUATE\n**Epistemic Health Score**: WEAK").reason,/^Lexical Epistemic cue/);
+    assert.equal(trigger([],"","Prose says BOARD REASONING SOUND.\n**Probe Verdict**: CONCLUSION CHALLENGED").reason,"Confirmed Probe Verdict: CONCLUSION CHALLENGED");
+    assert.equal(trigger([],"","**Probe Verdict**: [SIGNIFICANT GAPS]").reason,"Confirmed Probe Verdict: SIGNIFICANT GAPS");
+    assert.match(trigger([],"","**Probe Verdict**: BOARD REASONING SOUND\n**Probe Verdict**: SIGNIFICANT GAPS").reason,/^Lexical Probe cue/);
+    for(const input of ["**Recommendation Signal**: halt — synthetic","Recommendation Signal (final): HALT","**Recommendation Signal**\nCAUTION/HALT","**Recommendation Signal**: CAUTION — x\n**Recommendation Signal**: HALT — y","**Recommendation Signal**: NOT HALT"]){
+      assert.match(trigger([input]).reason,/^Ambiguous Director signal-field cue/);
+    }
+    assert.match(trigger(["**HALT** conditions are not met"]).reason,/^Lexical Director risk heading/);
+    assert.deepStrictEqual(trigger(["[Director failed: **HALT**]"]),{run:false,reason:"No stress triggers detected"});
+    assert.match(trigger([],"The evidence is not weak.","","high tension","capacity gap","emergency rollout").reason,/^Lexical Epistemic cue: 'weak'/);
+    assert.match(trigger([],"","","No high tension found","capacity gap","emergency rollout").reason,/^Lexical Surface Map cue: 'high tension'/);
+    assert.match(trigger([],"","","","No capacity gap found","emergency rollout").reason,/^Lexical Reality Anchor cue: 'capacity gap'/);
+    assert.match(trigger([],"","","","","emergency rollout").reason,/^Decision text contains stress trigger/);
+    assert.deepStrictEqual(trigger(),{run:false,reason:"No stress triggers detected"});
+  }
+  assert.deepStrictEqual(shouldRunStressTest("FULL","emergency",[{output:directorOutput("HALT")}],"high tension","WEAK","SIGNIFICANT GAPS","capacity gap"),{run:true,reason:"FULL mode — stress test always runs"});
+});
+
+await check("E07 actual pipeline records named Probe primary reason unchanged",async function(){
+  const config={...baseConfig(),decision:"Synthetic emergency governance decision"};
+  const events=[];
+  const runtime={
+    ...fakeCompression("PROCEED"),
+    sleepImpl:async function(){},
+    callClaudeImpl:async function(){return directorOutput("PROCEED");},
+    callGovernedSynthesisImpl:async function(layer){
+      if(layer==="adversarial_probe")return "Prose mentions BOARD REASONING SOUND.\n**Probe Verdict**: CONCLUSION CHALLENGED";
+      return stageOutput(layer);
+    },
+    repairChairDecisionBoundaryImpl:async function(text){return text;},
+    nowImpl:function(){return "2026-09-25T00:00:00.000Z";}
+  };
+  const state=await runGovernancePipeline(config,runtime,(type,payload)=>events.push({type,payload}));
+  assert.equal(state.fatalError,undefined);
+  assert.deepStrictEqual(state.stressDecision,{run:true,reason:"Confirmed Probe Verdict: CONCLUSION CHALLENGED"});
+  assert.equal(state.ledgerRecord.stress_test_reason,state.stressDecision.reason);
+  assert.equal(state.ledgerRecord.stress_test_ran,true);
+  assert.equal(events.find(e=>e.type==="stress-decision").payload.stressDecision.reason,state.ledgerRecord.stress_test_reason);
+});
+
 await check("authority repair remains in pipeline",async function(){
   let calls=0;
   const telemetry=[];

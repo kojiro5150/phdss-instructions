@@ -26,11 +26,13 @@ for(const c of fixture.cases){
       assert.equal(assessAuthorityBoundary(c.layer,c.input).violates,c.observed_violates);
     } else if(c.kind==="stress_from_epistemic"){
       const r=shouldRunStressTest("CORE","neutral",[],"",c.input,"BOARD REASONING SOUND","ready");
-      assert.equal(r.run,c.observed_run);
-      assert.equal(r.reason,c.observed_reason);
+      assert.equal(r.run,c.expected_after_e07_run??c.observed_run);
+      assert.equal(r.reason,c.expected_after_e07_reason??c.observed_reason);
     } else if(c.kind==="stress_vs_tally"){
       assert.equal(tallyDirectorSignals([{output:c.input}]).halt,c.observed_tally_halt);
-      assert.equal(shouldRunStressTest("CORE","neutral",[{output:c.input}],"","","","").reason,c.observed_stress_reason);
+      const r=shouldRunStressTest("CORE","neutral",[{output:c.input}],"","","","");
+      assert.equal(r.run,c.expected_after_e07_run??true);
+      assert.equal(r.reason,c.expected_after_e07_reason??c.observed_stress_reason);
     } else if(c.kind==="tally"){
       assert.equal(tallyDirectorSignals(c.input_signals.map(function(s){return {output:signalOutput(s)};})).dominant,c.expected_dominant_after_d3??c.observed_dominant);
     } else {

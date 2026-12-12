@@ -420,6 +420,10 @@ This is distinct from L-01. L-01 concerns indirect adjudication without explicit
 
 ---
 
+**12 December 2026 — RC2-E07 (F-4):** Conservative remediation implemented in draft code under D03. Confirmed Director counts use the authoritative tally; adverse named Epistemic and Probe fields must be unambiguous. Original Probe output reaches trigger. Other lexical/ambiguous cues may deliberately activate but reason identifies cue and unverified polarity/meaning rather than asserting confirmed findings. Fixed primary-reason hierarchy: FULL, confirmed HALT, CAUTION, Epistemic, Probe, ambiguous Director fields, lexical Director/Epistemic/Probe/Surface/Reality, decision keywords, none. Within category Director/input order, first lexical text match, existing keyword-array order. Keyword reasons may differ historically even when activation unchanged. Five original L-20 observations retained with prospective expectations. Existing trigger contract preserved. Ledger reason format remains single primary activation reason, not exhaustive; activation frequency excluded from evaluation and error rates unquantified. **OPEN pending independent review, candidate evidence and PA disposition.** No claim of reliable semantic negation or comprehensive risk detection.
+
+---
+
 ## L-21 — Dominant-signal compression can conceal material disagreement
 
 **Classification:** Governance interpretation risk (not a software defect)  
