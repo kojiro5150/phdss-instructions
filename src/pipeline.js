@@ -638,7 +638,7 @@ export async function runGovernancePipeline(config,runtime,emit) {
 
     try {
       stageEmitter(emit,"surface_map",true);
-      var surfaceSystem=surfaceMapperSystem(config.analysisMode,activeDir,config.instructions);
+      var surfaceSystem=surfaceMapperSystem(config.analysisMode,activeDir,config.instructions,dominant);
       var surfaceUser="Decision: "+config.decision+"\n\nAll Director Governance Briefs:\n"+briefSummary+signalCountNote;
       await beginProvenance("surface_map","synthesis",null,surfaceSystem+authorityBoundaryPrompt("surface_map"),surfaceUser,false);
       var surfaceResult=await runGovernedWithRaw("surface_map",surfaceSystem,surfaceUser,config.autoContinue);

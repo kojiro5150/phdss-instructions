@@ -300,6 +300,21 @@ await check("Deterministic synthesis verdict extraction",async function(){
   assert.equal(brief._fallback_reason,"synthetic reason");
 });
 
+await check("D3 dominant signal survives deterministic compression and UI badge parsing",async function(){
+  const ui=fs.readFileSync("App_FINAL.jsx","utf8");
+  const sourceRegex=ui.match(/var domM = text\.match\(\/([^\n]+)\/i\);/);
+  assert.ok(sourceRegex,"actual UI Dominant Signal parser must exist");
+  const badgeRegex=new RegExp(sourceRegex[1],"i");
+  for (const signal of ["PROCEED","CAUTION","HALT","MIXED","UNKNOWN"]){
+    for (const format of ["**Dominant Signal**\n"+signal,"**Dominant Signal**: PRELIMINARY — "+signal]){
+      const brief=JSON.parse(deterministicSynthesisBrief("Decision Surface Map",format,"synthetic D3 fallback"));
+      assert.equal(brief.verdict_label,"Dominant Signal");
+      assert.equal(brief.verdict,signal);
+      assert.equal((format.match(badgeRegex)||[])[2],signal);
+    }
+  }
+});
+
 await check("Synthesis formatting preserves technical brief shape",async function(){
   const text=formatBriefForSynthesis(JSON.stringify(validDirectorBrief),"fallback");
   assert.match(text,/DIRECTOR: Safety, Quality & Harm/);

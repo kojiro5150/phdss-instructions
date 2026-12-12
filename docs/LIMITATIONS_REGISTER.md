@@ -325,7 +325,7 @@ Housing-policy and geopolitical runs were used to examine structural transfer of
 ## L-18 — Dominant signal computed by divergent rules across synthesis stages
 
 **Classification:** Runtime integrity / deliberative-architecture consistency  
-**Status:** PARTIALLY REMEDIATED — cross-stage consistency fix merged (PR #90, `7649eb4`) and verified by CI; Protocol Authority disposition outstanding on tie and no-signal semantics; stress-trigger extraction transferred to L-20  
+**Status:** PARTIALLY REMEDIATED — cross-stage consistency fix merged (PR #90, `7649eb4`) and verified by CI; historical baseline semantics recorded below; stress-trigger extraction transferred to L-20. **12 December 2026 draft RC2-E01:** D3 approves a unique maximum as the corresponding signal, positive highest-count tie as MIXED and zero valid signals as UNKNOWN. This branch proposes deterministic tally and downstream runtime compatibility; instruction-pin alignment, independent review, clean candidate validation and eligible RC2 evidence remain outstanding. No closure or main-branch implementation claimed.  
 **Component:** `src/pipeline.js` (`runGovernancePipeline`, `shouldRunStressTest`)  
 **Discovered:** Architecture review of synthesis-stage inputs, 2 November 2026  
 **Evidence:** `src/pipeline.js` at `main` `db2aded`: Surface Map tally (around lines 600–607), Adversarial Probe tally (around lines 713–717), Comparator counts (around lines 797–799), stress trigger patterns (around lines 98–112)

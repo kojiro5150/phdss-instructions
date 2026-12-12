@@ -35,18 +35,19 @@ await check("signal extraction",async function(){
   assert.equal(extractDirectorSignal(undefined),null);
 });
 
-await check("dominant rule preserved from pre-L-18 Surface Map path",async function(){
-  // No parsed signals satisfies the CAUTION branch (0 >= 0), so MIXED is
-  // unreachable under the preserved rule. Recorded under L-18; not decided here.
-  assert.equal(dominantSignalFromCounts(0,0,0),"CAUTION");
+await check("D3 aggregate semantics (unique leader, all ties, zero)",async function(){
+  assert.equal(dominantSignalFromCounts(0,0,0),"UNKNOWN");
   assert.equal(dominantSignalFromCounts(3,1,1),"PROCEED");
   assert.equal(dominantSignalFromCounts(1,3,1),"CAUTION");
   assert.equal(dominantSignalFromCounts(1,1,3),"HALT");
-  assert.equal(dominantSignalFromCounts(2,2,0),"CAUTION");
-  assert.equal(dominantSignalFromCounts(0,2,2),"CAUTION");
-  assert.equal(dominantSignalFromCounts(2,2,2),"CAUTION");
-  // Recorded as an open tie-semantics question under L-18; preserved, not decided here.
-  assert.equal(dominantSignalFromCounts(4,1,4),"PROCEED");
+  assert.equal(dominantSignalFromCounts(2,2,0),"MIXED");
+  assert.equal(dominantSignalFromCounts(0,2,2),"MIXED");
+  assert.equal(dominantSignalFromCounts(2,2,2),"MIXED");
+  assert.equal(dominantSignalFromCounts(4,1,4),"MIXED");
+  assert.equal(dominantSignalFromCounts(12,0,1),"PROCEED");
+  assert.equal(dominantSignalFromCounts(5,2,2),"PROCEED");
+  assert.equal(dominantSignalFromCounts(2,5,2),"CAUTION");
+  assert.equal(dominantSignalFromCounts(2,2,5),"HALT");
 });
 
 await check("tally counts, NOT APPLICABLE and undefined",async function(){
@@ -58,9 +59,14 @@ await check("tally counts, NOT APPLICABLE and undefined",async function(){
     {output:"NOT APPLICABLE but **Recommendation Signal**: proceed"},
     {output:"[Director failed: synthetic]"},
   ]);
-  assert.deepStrictEqual({...t},{proceed:1,caution:1,halt:1,notApplicable:1,undefinedCount:2,total:6,dominant:"CAUTION"});
+  assert.deepStrictEqual({...t},{proceed:1,caution:1,halt:1,notApplicable:1,undefinedCount:2,total:6,dominant:"MIXED"});
   assert.equal(Object.isFrozen(t),true);
-  assert.equal(tallyDirectorSignals([]).dominant,"CAUTION");
+  assert.equal(tallyDirectorSignals([]).dominant,"UNKNOWN");
+  const absent=tallyDirectorSignals([{output:NOT_APPLICABLE_OUTPUT},{output:"[Director failed: synthetic]"},{output:"no parsed signal"}]);
+  assert.deepStrictEqual({...absent},{proceed:0,caution:0,halt:0,notApplicable:1,undefinedCount:2,total:3,dominant:"UNKNOWN"});
+  for(const signals of [["PROCEED","HALT","PROCEED","HALT"],["HALT","PROCEED","HALT","PROCEED"]]){
+    assert.equal(tallyDirectorSignals(signals.map(s=>({output:directorOutput(s)}))).dominant,"MIXED");
+  }
   assert.equal(tallyDirectorSignals(null).total,0);
 });
 
@@ -117,7 +123,7 @@ async function stageDominants(signalsInOrder){
     },
     callGovernedSynthesisImpl:async function(layer,system,user){
       prompts[layer]={system:String(system||""),user:String(user||"")};
-      if(layer==="surface_map") return "**Dominant Signal**\nCAUTION\nSynthetic surface.";
+      if(layer==="surface_map") return "**Dominant Signal**\n"+((String(user||"").match(/DOMINANT SIGNAL: ([A-Z]+)/)||[])[1])+"\nSynthetic surface.";
       if(layer==="epistemic_audit") return "**Epistemic Health Score**: ADEQUATE\n"+("E".repeat(2100));
       if(layer==="cross_domain_tension_analysis") return "**Integration Signal**: MEDIUM";
       if(layer==="reality_anchor") return "**Operational Confidence**: MEDIUM";
@@ -132,7 +138,7 @@ async function stageDominants(signalsInOrder){
   const state=await runGovernancePipeline(baseConfig(),runtime,function(){});
   const surface=(prompts.surface_map.user.match(/DOMINANT SIGNAL: ([A-Z]+)/)||[])[1];
   const probe=(prompts.adversarial_probe.system.match(/The Board's dominant signal is: ([A-Z]+)/)||[])[1];
-  return {surface,probe,directorCount:call,state};
+  return {surface,probe,directorCount:call,state,prompts};
 }
 
 await check("Surface Map and Probe receive the same dominant signal on a tie",async function(){
@@ -145,16 +151,20 @@ await check("Surface Map and Probe receive the same dominant signal on a tie",as
   for(let i=0;i<n;i++) signals.push(i%2===0?"PROCEED":"CAUTION");
   if(n%2===1) signals[n-1]="NOT APPLICABLE";
   const run=await stageDominants(signals);
-  assert.equal(run.surface,"CAUTION","Surface Map dominant");
+  assert.equal(run.surface,"MIXED","Surface Map dominant");
   assert.equal(run.probe,run.surface,"Probe must be told the Surface Map's dominant signal");
-  assert.equal(run.state.signalTally.dominant,"CAUTION");
+  assert.equal(run.state.signalTally.dominant,"MIXED");
+  assert.match(run.prompts.adversarial_probe.system,/no unique direction to oppose/);
   assert.equal(run.state.signalTally.proceed,run.state.signalTally.caution);
 });
 
 await check("Surface Map and Probe agree when no signal is parsed",async function(){
   const run=await stageDominants(new Array(32).fill("NOT APPLICABLE"));
-  assert.equal(run.surface,"CAUTION");
+  assert.equal(run.surface,"UNKNOWN");
   assert.equal(run.probe,run.surface);
+  assert.equal(run.state.signalTally.dominant,"UNKNOWN");
+  assert.match(run.prompts.surface_map.system,/zero valid parsed Director signals/);
+  assert.match(run.prompts.adversarial_probe.system,/missing or unusable analytical coverage/);
 });
 
 if(failures.length){

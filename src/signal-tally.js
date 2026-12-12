@@ -13,18 +13,15 @@ export function extractDirectorSignal(output) {
   return match ? match[1] : null;
 }
 
-// Dominant-signal rule. Preserves the rule previously supplied to the Surface
-// Map as authoritative: HALT only if strictly greater than both other counts;
-// otherwise CAUTION if greater than or equal to both; otherwise PROCEED if any
-// PROCEED was signalled; otherwise MIXED. Because 0 >= 0, a run with no parsed
-// signals returns CAUTION, so MIXED is unreachable. Tie and no-signal semantics
-// are a Protocol Authority decision recorded under L-18; this function
-// preserves them and does not change them.
+// D3: descriptive aggregate, not a recommendation or a vote.
+// Zero valid signals is distinct from a positive tie. NOT APPLICABLE and
+// undefined are separately tracked but are not valid signals.
 export function dominantSignalFromCounts(proceed, caution, halt) {
-  if (halt > caution && halt > proceed) return "HALT";
-  if (caution >= halt && caution >= proceed) return "CAUTION";
-  if (proceed > 0) return "PROCEED";
-  return "MIXED";
+  const counts = [proceed, caution, halt];
+  const max = Math.max(...counts);
+  if (max === 0) return "UNKNOWN";
+  if (counts.filter(count => count === max).length > 1) return "MIXED";
+  return ["PROCEED", "CAUTION", "HALT"][counts.indexOf(max)];
 }
 
 export function tallyDirectorSignals(results) {

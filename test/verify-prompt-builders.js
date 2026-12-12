@@ -69,6 +69,21 @@ const actual=[
 ];
 
 assert.deepStrictEqual(actual,promptBuilderExpected);
+// Preserve equivalence fingerprints; separately exercise D3 runtime compatibility.
+for (const mode of ["CORE","FULL","CHAIR_SPECIFIED"]) {
+  const mixedSurface=surfaceMapperSystem(mode,active,instructions,"MIXED");
+  const unknownSurface=surfaceMapperSystem(mode,active,instructions,"UNKNOWN");
+  assert.match(mixedSurface,/positive tie for the highest valid signal count/);
+  assert.match(unknownSurface,/PROCEED \/ CAUTION \/ HALT \/ MIXED \/ UNKNOWN/);
+  assert.match(unknownSurface,/zero valid parsed Director signals/);
+  assert.match(unknownSurface,/do not infer missing signals/);
+  const mixedProbe=adversarialProbeSystem("MIXED",mode,active,instructions);
+  const unknownProbe=adversarialProbeSystem("UNKNOWN",mode,active,instructions);
+  assert.match(mixedProbe,/no unique direction to oppose/);
+  assert.match(mixedProbe,/each tied pathway/);
+  assert.match(unknownProbe,/Do not infer a direction/);
+  assert.match(unknownProbe,/preserve the human decision boundary/);
+}
 assert.equal(
   buildCoverageNote("FULL",DIRECTORS,DIRECTORS),
   "Full coverage: all 13 directors invoked."

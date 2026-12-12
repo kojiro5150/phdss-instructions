@@ -1548,7 +1548,7 @@ function extractStatusBadge(content, type) {
     var m2 = text.match(/Integration Signal\*?\*?:?\s*\*{0,2}(HIGH|MEDIUM|LOW)\*{0,2}/i);
     if (m2) label = m2[1].toUpperCase();
   } else if (type === "surfacemap") {
-    var domM = text.match(/\*\*Dominant Signal\*\*[^A-Z\n]*\n?\s*\[?(PRELIMINARY[^—\n]*—\s*)?(PROCEED|CAUTION|HALT|MIXED)/i);
+    var domM = text.match(/\*\*Dominant Signal\*\*[^A-Z\n]*\n?\s*\[?(PRELIMINARY[^—\n]*—\s*)?(PROCEED|CAUTION|HALT|MIXED|UNKNOWN)\b/i);
     if (domM) label = domM[2].toUpperCase();
     else if (/high tension|highly contested/i.test(text)) label = "HIGH TENSION";
     else if (/low tension|minimal tension/i.test(text)) label = "LOW TENSION";

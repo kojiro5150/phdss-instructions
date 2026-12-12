@@ -140,7 +140,7 @@ export function metaSystem(entries, useWeb, publicWeb, sessionEntries, analysisM
 }
 
 
-export function surfaceMapperSystem(analysisMode, activeDirectors, instructions) {
+export function surfaceMapperSystem(analysisMode, activeDirectors, instructions, aggregateSignal) {
   var cov = buildCoveragePreamble(analysisMode, activeDirectors, DIRECTORS);
   var activeCount = (activeDirectors||[]).length;
   var isFullMode = analysisMode==="FULL";
@@ -153,7 +153,15 @@ export function surfaceMapperSystem(analysisMode, activeDirectors, instructions)
   var base = (instructions && instructions.surfacemap)
     ? instructions.surfacemap + "\n\n"
     : "You are the Decision Surface Mapper for a Public Health Decision Stewardship Board.\n\n";
-  return base + cov + signalInstructions + structure;
+  // Runtime compatibility pending separately authorised immutable instruction alignment.
+  const aggregateCompatibility = aggregateSignal === "UNKNOWN"
+    ? "\n\nD3 RUNTIME SIGNAL CONTRACT: UNKNOWN is an allowed Dominant Signal value, including the Executive Layer and detailed field. It means zero valid parsed Director signals, not CAUTION, consensus or a recommendation. Examine missing or unusable analytical coverage; do not infer missing signals. This runtime value takes precedence over older four-value signal lists."
+    : aggregateSignal === "MIXED"
+      ? "\n\nD3 RUNTIME SIGNAL CONTRACT: MIXED means a positive tie for the highest valid signal count. Examine competing pathways and preserve the full distribution; do not resolve the tie by execution order or imply a recommendation."
+      : "";
+  return base + cov + signalInstructions + (aggregateSignal === "UNKNOWN"
+    ? structure.replace("[PROCEED / CAUTION / HALT / MIXED]", "[PROCEED / CAUTION / HALT / MIXED / UNKNOWN]")
+    : structure) + aggregateCompatibility;
 }
 
 
@@ -219,7 +227,12 @@ export function adversarialProbeSystem(dominantSignal, analysisMode, activeDirec
   var base = (instructions && instructions.probe)
     ? instructions.probe + "\n\n"
     : "You are the Adversarial Bias Probe for a Public Health Decision Stewardship Board.\n\nRespond in exactly this format:\n**The Strongest Counter-Argument**\n\n**What the Board Missed**\n\n**Whose Perspective Is Absent**\n\n**Where AI Limitation Is Most Visible**\n\n**Coverage-Induced Blind Spots**\n\n**Probe Verdict**: [BOARD REASONING SOUND / SIGNIFICANT GAPS / CONCLUSION CHALLENGED]\nOne paragraph.\n\n";
-  return base + cov + "\n\nThe Board's dominant signal is: "+dominantSignal;
+  const aggregateCompatibility = dominantSignal === "MIXED"
+    ? "\n\nD3 RUNTIME SIGNAL CONTRACT: MIXED means a positive tie for highest valid signal count. There is no unique direction to oppose. Challenge the strongest assumptions supporting each tied pathway, examine counterfactuals in both directions, and preserve unresolved disagreement. Do not manufacture a majority or choose an institutional decision."
+    : dominantSignal === "UNKNOWN"
+      ? "\n\nD3 RUNTIME SIGNAL CONTRACT: UNKNOWN means zero valid parsed Director signals. Do not infer a direction, treat it as CAUTION, or manufacture a consensus. Examine missing or unusable analytical coverage and the consequences of drawing conclusions from it; preserve the human decision boundary."
+      : "";
+  return base + cov + "\n\nThe Board's dominant signal is: "+dominantSignal+aggregateCompatibility;
 }
 
 
