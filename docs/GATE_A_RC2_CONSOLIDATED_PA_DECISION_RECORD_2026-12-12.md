@@ -136,3 +136,8 @@ Successor (separate authority only): protected annotated `rc2-gate-a.1` proposed
 Planning allocation (personal hours, not a target): R01 4; R02 4; R03 6; R04 4; review/reconciliation 5; successor prep/validation 4; eligible run/assessment 6; contingency 8.
 
 **Implementation status at authority record:** authorised, not implemented or independently reviewed. The local ChatGPT execution environment could not resolve github.com for a clean checkout; full clean execution must be established separately.
+
+
+### Post-rehearsal engineering branch implementation record (12 December 2026)
+
+PA mandate v1.1 implementation commits (unmerged): authority `c61a517ba9074ef2898142da3475fc1c810c2313`; R01 `cc0de14ae702700e1e4df77437d13a13be0e6939`; R02 `1e650ad9fd1c37ba6d6c10849955d2b663b48853`; R03 `6d5c3b5394ecf5340561ca2752f58b5492537879`; immutable R04 Comparator-only instruction commit `494152c8aebf0dc361ad5bdb357669110c5cc350`; R04 routing/verifier `4367353df85fb9103d282f92e6485310337a46b1`. Historical candidate and protected tag unchanged. Targeted isolated R01 parser counts 4/4/4/5, R02 lexical checks and R04 21-file routing check passed; no claim of clean npm ci/validate/build, restricted replay, independent exact-head review, successor approval or live evidence. R03 uses a 500,000 serialized UTF-8 byte local pre-dispatch guard for full-source affected requests, not an exact provider token count. D6 retained. Remaining personal allocation at authorisation 41 hours; reconcile actual consumption before successor freeze. No merge, tag, deployment or live authority.
