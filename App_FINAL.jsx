@@ -11,7 +11,7 @@
 // Strategy: split on heading boundaries, fingerprint each block, drop duplicates.
 import { useState, useRef, useEffect } from "react";
 import { scanLivedNegativeScope } from "./src/runtime/lived-negative-scope-guardrail.js";
-import { extractChairItems, extractLogicalFindings, extractAbsentPerspectiveSummary, buildDashboardFindings, buildDashboardLogicalFindings, dashboardFindingCount } from "./src/runtime/dashboard-integrity.js";
+import { extractChairItems, extractLogicalFindingState, logicalFindingSummary, extractAbsentPerspectiveSummary, buildDashboardFindings, dashboardFindingCount } from "./src/runtime/dashboard-integrity.js";
 import { createGovernanceExportBundle } from "./src/runtime/governance-export-bundle.js";
 import {
   TRUSTED_DOMAINS,
@@ -273,6 +273,16 @@ function exportFullDashboard(d, decision, decisionId, decisionSignal, orgContext
   var stressRan = stressTestResult ? stressTestResult.run : d.stress_test_ran;
   var stressReason = stressTestResult ? stressTestResult.reason : d.stress_test_reason;
   var measurement=governanceMeasurementPresentation(d);
+  // The export consumes the same presentation data as the dashboard.
+  // Missing extraction metadata (including legacy measurement-only inputs)
+  // is unverified, never an assertion that there were no findings.
+  var metaFindings=d.metaFindings||{};
+  var findingSummary=function(key){
+    var finding=metaFindings[key];
+    if(finding&&typeof finding.summary==="string"&&finding.summary)return finding.summary;
+    var items=finding&&Array.isArray(finding.items)?finding.items:[];
+    return (items.length?items.length+" extracted; ":"")+"Extraction unverified — inspect full META";
+  };
   var rows = [
     "GOVERNANCE SCORECARD","--------------------",
     "  Analysis Mode:          "+d.analysisMode,
@@ -291,8 +301,8 @@ function exportFullDashboard(d, decision, decisionId, decisionSignal, orgContext
     // m3 FIX: Fragility score context label — adds parenthetical indicating
     // whether score applies to the decision trajectory under analysis.
     "  Fragility Score:        "+(d.fragScore!=="-"?d.fragScore+"/10 (applies to decision trajectory under analysis)":stressRan?"Not extracted from Stress Test output":"N/A (Stress Test not run)"),
-    "  Conflicts Detected:     "+d.conflictCount,
-    "  Assumptions Exposed:    "+d.assumptionCount+(d.assumptions.length>0?"\n"+d.assumptions.map(function(a,i){return "    "+(i+1)+". "+a.replace(/^\d+\.\s*/,"");}).join("\n"):""),
+    "  Conflicts Detected:     "+findingSummary("conflicts"),
+    "  Assumptions Exposed:    "+findingSummary("assumptions")+(d.assumptions.length>0?"\n"+d.assumptions.map(function(a,i){return "    "+(i+1)+". "+a.replace(/^\d+\.\s*/,"");}).join("\n"):""),
     "  Integration Signal:     "+d.integrationSignal+(d.integrationRationale?" — "+d.integrationRationale:""),
     "  Decision Brief Status:  "+d.decisionBriefStatus+(d.decisionBriefClause?" — "+d.decisionBriefClause:""),
     "  Director Signal Distribution: "+d.haltCount+" HALT / "+d.cautionCount+" CAUTION / "+d.proceedCount+" PROCEED"+(d.probeVerdict?" — Probe verdict: "+d.probeVerdict:""),
@@ -318,10 +328,12 @@ function exportFullDashboard(d, decision, decisionId, decisionSignal, orgContext
     rows.push("","OMITTED DIRECTORS","------------------");
     d.omittedDirectors.forEach(function(name) { rows.push("  "+name+" (not included in this run)"); });
   }
-  rows.push("","CROSS-DOMAIN CONFLICTS","----------------------");
-  (d.conflicts.length ? d.conflicts : ["None detected"]).forEach(function(c,i) { rows.push("  "+(i+1)+". "+c); });
-  rows.push("","HIDDEN ASSUMPTIONS","------------------");
-  (d.assumptions.length ? d.assumptions : ["None detected"]).forEach(function(a,i) { rows.push("  "+(i+1)+". "+a); });
+  [["CROSS-DOMAIN CONFLICTS","conflicts"],["HIDDEN ASSUMPTIONS","assumptions"],["REASONING GAPS","gaps"],["UNRESOLVED TENSIONS","tensions"]].forEach(function(pair){
+    const finding=metaFindings[pair[1]];
+    rows.push("",pair[0],"----------------------","  Extraction: "+findingSummary(pair[1]));
+    const items=finding&&Array.isArray(finding.items)?finding.items:[];
+    items.forEach(function(item,i){rows.push("  "+(i+1)+". "+item);});
+  });
   rows.push("","DECISION CONDITIONS","-------------------");
   (d.conditions.length ? d.conditions : ["None specified"]).forEach(function(c,i) { rows.push("  "+(i+1)+". "+c); });
   rows.push("","===================================================================","  PHDSS Transparency Dashboard - "+decisionId,"  AI-generated governance analysis. Currency: AUD.","  Generated: "+d.timestamp);
@@ -462,48 +474,19 @@ function parseDashboard(decision, dirOutputs, meta, stress, chair, dialogueHisto
   }
 
 
-  // Filter framing/preamble sentences from conflict extraction.
-  // META-AUTHOR opens conflict sections with framing text that is not itself a conflict.
-  // Filter preamble/header lines from conflict extraction.
-  // Catches: framing text, section-header lines ending in colon, short lines that are
-  // structural labels not analytical content (e.g. "Major analytical conflicts...:").
-  var CONFLICT_FRAMING = /^(no\s+sub|sourced\s+find|potential\s+conflict\s+masked|the\s+apparent|all\s+directors|no\s+conflict|no\s+substantial|the\s+director\s+anal|the\s+board|the\s+analysis\s+reveal|major\s+analytical|shared\s+premises|hidden\s+assumptions|sourced\s*[*:$]|inferred\s*[*:$]|sourced\s+assumption|inferred\s+assumption|speculative\s+extension|sourced\s+conflict|inferred\s+conflict|this\s+rare|when\s+directors|directors\s+reach\s+unified|no\s+substantive\s+analytical)|^\*+(sourced|inferred)\s+conflict/i;
-  // Also filter lines that are pure section preambles (under 120 chars, end with colon, no sentence period)
-  var PREAMBLE_LINE = /^[^.!?]{10,120}:\s*$/;
-  // Extended: catch framing labels used as assumption names in rare-consensus outputs
-  // e.g. "Sourced assumption across multiple Directors", "Speculative extension"
-  var ASSUMPTION_FRAMING = /^(sourced\s+assumption|inferred\s+assumption|speculative\s+extension|sourced\s+conflict|inferred\s+conflict|speculative\s+assumption|verified\s+assumption|this\s+analysis\s+assumes|collective\s+analysis\s+assumes)/i;
-  // Deduplicate extracted items by content fingerprint (first 80 normalised chars).
-  // Prevents doubled blocks where Cross-Domain output renders items twice
-  // (dash separator + colon separator variants), which PREAMBLE_LINE doesn't catch.
-  function dedupExtracted(items) {
-    var seen = {};
-    return items.filter(function(item) {
-      var fp = item.trim().toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,80);
-      if (seen[fp]) return false;
-      seen[fp] = true;
-      return true;
-    });
-  }
-  // JSX Fix 3: Conflict filter length threshold.
-  // CONFLICT_FRAMING previously discarded all items matching "sourced conflict" / "inferred conflict"
-  // regardless of length — this caused substantive analytical content written under those labels
-  // to be filtered out, producing "None detected" on the Dashboard even when conflicts existed.
-  // Fix: only filter short items (under 80 chars) that match the framing pattern.
-  // Content lines are substantively longer and should pass through regardless.
-  var conflicts = dedupExtracted(
-    extractLogicalFindings(metaText, "Cross-Domain Conflicts")
-      .filter(function(c){
-        var t = c.trim();
-        if (PREAMBLE_LINE.test(t)) return false;
-        if (t.length < 80 && CONFLICT_FRAMING.test(t)) return false;
-        return true;
-      })
-  );
-  var assumptions = dedupExtracted(
-    extractLogicalFindings(metaText, "Hidden Assumptions")
-      .filter(function(a){ return !PREAMBLE_LINE.test(a.trim()) && !ASSUMPTION_FRAMING.test(a.trim()); })
-  );
+  // Shared extraction states for the dashboard and full export.
+  var metaFindings={
+    conflicts:extractLogicalFindingState(metaText,"Cross-Domain Conflicts"),
+    assumptions:extractLogicalFindingState(metaText,"Hidden Assumptions"),
+    gaps:extractLogicalFindingState(metaText,"Reasoning Gaps"),
+    tensions:extractLogicalFindingState(metaText,"Unresolved Tensions")
+  };
+  // Compute once from the canonical extraction state, retaining status and items.
+  Object.values(metaFindings).forEach(function(finding){finding.summary=logicalFindingSummary(finding);});
+  var conflicts=metaFindings.conflicts.items;
+  var assumptions=metaFindings.assumptions.items;
+  var gaps=metaFindings.gaps.items;
+  var tensions=metaFindings.tensions.items;
   // P2.1: post-extraction validation — warn if source has more items than extracted
   (function(){
     var sourcedBlocks=(metaText.match(/\*\*(SOURCED|INFERRED)\*\*/gi)||[]).length;
@@ -511,12 +494,6 @@ function parseDashboard(decision, dirOutputs, meta, stress, chair, dialogueHisto
       console.warn("PHDSS extraction: META has "+sourcedBlocks+" SOURCED/INFERRED blocks but only "+(conflicts.length+assumptions.length)+" conflicts+assumptions extracted — possible under-extraction");
     }
   })();
-  var gaps=buildDashboardLogicalFindings(extractLogicalFindings(metaText,"Reasoning Gaps"));
-  // R96-5: no silent fallback to the known-defective legacy counter.
-  // F-7: count each logical tension exactly once, using the same
-  // section-boundary semantics as conflicts, assumptions and reasoning gaps.
-  var tensions=buildDashboardLogicalFindings(extractLogicalFindings(metaText,"Unresolved Tensions"));
-  // R96-5: zero is reported as zero, not replaced by untrusted legacy extraction.
   var integrationSignal=safeMatch(metaText,/Integration Signal\*?\*?:?\s*\*{0,2}(HIGH|MEDIUM|LOW)\*{0,2}/i,1)||"-";
   // FIX 5: Extract the rationale that follows the Integration Signal label (up to end of line)
   var integrationRationale=(function(){
@@ -797,8 +774,8 @@ function parseDashboard(decision, dirOutputs, meta, stress, chair, dialogueHisto
   // F-6: preserve all source trade-offs, including heading/body pairs.
   var keyDiscovery=extractSection(chairText,"Key Discovery");
   var acceptedRisk=extractSection(chairText,"Accepted Residual Risk");
-  var conflictCount=conflicts.filter(function(c){return c.length>10;}).length;
-  var assumptionCount=assumptions.filter(function(a){return a.length>10;}).length;
+  var conflictCount=conflicts.length;
+  var assumptionCount=assumptions.length;
 
   // Extract epistemic score from the Health Score line specifically, not body text.
   // findSignal scans whole text and hits "STRONG" in body text (e.g. "STRONG evidence")
@@ -846,7 +823,7 @@ function parseDashboard(decision, dirOutputs, meta, stress, chair, dialogueHisto
   var coverageRatio = active.length+"/"+DIRECTORS.length;
   return {
     signals, ...measurements,
-    conflicts, assumptions, gaps, tensions, integrationSignal,
+    conflicts, assumptions, gaps, tensions, metaFindings, integrationSignal,
     allFragility,
     fragScore: fragScore !== null ? fragScore : "-",
     fragScoreRan: fragScore !== null,
@@ -1201,32 +1178,32 @@ function TransparencyDashboard({decision,dirOutputs,meta,stress,chair,epistemic,
             <span style={{fontSize:10,padding:"2px 8px",borderRadius:8,background:"#EDE9FE",color:"#7C3AED",fontWeight:600,letterSpacing:0.3}}>Cross-domain synthesis</span>
           </div>
           {!meta&&<PendingNote stage="Cross-Domain Tension Analysis" running={running} notStarted={!running&&!meta}/>}
-          {meta&&<span style={{fontSize:11,color:"#64748B"}}>{d.assumptionCount} assumption{d.assumptionCount!==1?"s":""} · {d.conflictCount} conflict{d.conflictCount!==1?"s":""} · {d.gaps.length} gap{d.gaps.length!==1?"s":""}</span>}
+          {meta&&<span style={{fontSize:11,color:"#64748B"}}>Assumptions: {logicalFindingSummary(d.metaFindings.assumptions)} · Conflicts: {logicalFindingSummary(d.metaFindings.conflicts)} · Gaps: {logicalFindingSummary(d.metaFindings.gaps)}</span>}
         </div>
         {meta ? (
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:12}}>
             <div style={{background:"#F5F3FF",borderRadius:10,padding:"12px 14px",border:"1px solid #DDD6FE"}}>
               <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:10}}>
                 <div style={{width:22,height:22,borderRadius:6,background:"#EDE9FE",display:"flex",alignItems:"center",justifyContent:"center",fontSize:11}}>⚠️</div>
-                <div><div style={{fontSize:10,fontWeight:700,color:"#5B21B6",textTransform:"uppercase",letterSpacing:0.8}}>Hidden Assumptions</div><div style={{fontSize:10,color:"#7C3AED",marginTop:1}}>{d.assumptionCount>0?d.assumptionCount+" surfaced":"None detected"}</div></div>
+                <div><div style={{fontSize:10,fontWeight:700,color:"#5B21B6",textTransform:"uppercase",letterSpacing:0.8}}>Hidden Assumptions</div><div style={{fontSize:10,color:"#7C3AED",marginTop:1}}>{logicalFindingSummary(d.metaFindings.assumptions)}</div></div>
               </div>
-              {d.assumptions.length>0?<div style={{display:"flex",flexDirection:"column",gap:5}}>{d.assumptions.map(function(a,i){return <div key={i} style={{padding:"6px 9px",borderRadius:7,background:"#FFFFFF",border:"1px solid #DDD6FE"}}><div style={{display:"flex",alignItems:"flex-start",gap:6}}><span style={{fontSize:9,fontWeight:700,color:"#7C3AED",flexShrink:0,marginTop:2}}>{i+1}</span><span style={{fontSize:11,color:"#334155",lineHeight:1.55}}>{a.replace(/^\d+\.\s*/,"")}</span></div></div>;})}</div>:<div style={{fontSize:11,color:"#94A3B8",fontStyle:"italic",padding:"6px 0"}}>No assumptions extracted.</div>}
+              {d.assumptions.length>0?<div style={{display:"flex",flexDirection:"column",gap:5}}>{d.assumptions.map(function(a,i){return <div key={i} style={{padding:"6px 9px",borderRadius:7,background:"#FFFFFF",border:"1px solid #DDD6FE"}}><div style={{display:"flex",alignItems:"flex-start",gap:6}}><span style={{fontSize:9,fontWeight:700,color:"#7C3AED",flexShrink:0,marginTop:2}}>{i+1}</span><span style={{fontSize:11,color:"#334155",lineHeight:1.55}}>{a.replace(/^\d+\.\s*/,"")}</span></div></div>;})}</div>:<div style={{fontSize:11,color:"#94A3B8",fontStyle:"italic",padding:"6px 0"}}>{logicalFindingSummary(d.metaFindings.assumptions)}</div>}
             </div>
             <div style={{background:"#FFF7ED",borderRadius:10,padding:"12px 14px",border:"1px solid #FED7AA"}}>
               <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:10}}>
                 <div style={{width:22,height:22,borderRadius:6,background:"#FEF3C7",display:"flex",alignItems:"center",justifyContent:"center",fontSize:11}}>⚡</div>
-                <div><div style={{fontSize:10,fontWeight:700,color:"#92400E",textTransform:"uppercase",letterSpacing:0.8}}>Cross-Domain Conflicts</div><div style={{fontSize:10,color:"#D97706",marginTop:1}}>{d.conflictCount>0?d.conflictCount+" detected":"None detected"}</div></div>
+                <div><div style={{fontSize:10,fontWeight:700,color:"#92400E",textTransform:"uppercase",letterSpacing:0.8}}>Cross-Domain Conflicts</div><div style={{fontSize:10,color:"#D97706",marginTop:1}}>{logicalFindingSummary(d.metaFindings.conflicts)}</div></div>
               </div>
-              {d.conflicts.length>0?<div style={{display:"flex",flexDirection:"column",gap:5}}>{d.conflicts.map(function(c,i){return <div key={i} style={{padding:"6px 9px",borderRadius:7,background:"#FFFFFF",border:"1px solid #FED7AA"}}><div style={{display:"flex",alignItems:"flex-start",gap:6}}><span style={{fontSize:9,fontWeight:700,color:"#D97706",flexShrink:0,marginTop:2}}>{i+1}</span><span style={{fontSize:11,color:"#334155",lineHeight:1.55}}>{c.replace(/^\d+\.\s*/,"")}</span></div></div>;})}</div>:<div style={{fontSize:11,color:"#94A3B8",fontStyle:"italic",padding:"6px 0"}}>No conflicts extracted.</div>}
+              {d.conflicts.length>0?<div style={{display:"flex",flexDirection:"column",gap:5}}>{d.conflicts.map(function(c,i){return <div key={i} style={{padding:"6px 9px",borderRadius:7,background:"#FFFFFF",border:"1px solid #FED7AA"}}><div style={{display:"flex",alignItems:"flex-start",gap:6}}><span style={{fontSize:9,fontWeight:700,color:"#D97706",flexShrink:0,marginTop:2}}>{i+1}</span><span style={{fontSize:11,color:"#334155",lineHeight:1.55}}>{c.replace(/^\d+\.\s*/,"")}</span></div></div>;})}</div>:<div style={{fontSize:11,color:"#94A3B8",fontStyle:"italic",padding:"6px 0"}}>{logicalFindingSummary(d.metaFindings.conflicts)}</div>}
             </div>
             <div style={{background:"#F0FDF4",borderRadius:10,padding:"12px 14px",border:"1px solid #BBF7D0"}}>
               <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:10}}>
                 <div style={{width:22,height:22,borderRadius:6,background:"#D1FAE5",display:"flex",alignItems:"center",justifyContent:"center",fontSize:11}}>🧩</div>
-                <div><div style={{fontSize:10,fontWeight:700,color:"#065F46",textTransform:"uppercase",letterSpacing:0.8}}>Reasoning Gaps</div><div style={{fontSize:10,color:"#059669",marginTop:1}}>{d.gaps.length>0?d.gaps.length+" found":"None identified"}</div></div>
+                <div><div style={{fontSize:10,fontWeight:700,color:"#065F46",textTransform:"uppercase",letterSpacing:0.8}}>Reasoning Gaps</div><div style={{fontSize:10,color:"#059669",marginTop:1}}>{logicalFindingSummary(d.metaFindings.gaps)}</div></div>
               </div>
               {d.gaps.length>0&&<div style={{display:"flex",flexDirection:"column",gap:5,marginBottom:d.tensions.length>0?10:0}}>{d.gaps.map(function(g,i){return <div key={i} style={{padding:"6px 9px",borderRadius:7,background:"#FFFFFF",border:"1px solid #BBF7D0"}}><div style={{display:"flex",alignItems:"flex-start",gap:6}}><span style={{fontSize:9,fontWeight:700,color:"#059669",flexShrink:0,marginTop:2}}>{i+1}</span><span style={{fontSize:11,color:"#334155",lineHeight:1.55}}>{g.replace(/^\d+\.\s*/,"")}</span></div></div>;})}</div>}
-              {d.tensions.length>0&&<div><div style={{fontSize:9,fontWeight:700,color:"#059669",textTransform:"uppercase",letterSpacing:0.6,marginBottom:6,marginTop:d.gaps.length>0?4:0}}>Unresolved Tensions ({d.tensions.length})</div>{d.tensions.map(function(t,i){return <div key={i} style={{fontSize:11,color:"#334155",padding:"5px 8px",borderRadius:6,background:"#FFFFFF",border:"1px solid #BBF7D0",marginBottom:4,lineHeight:1.5}}>{t.replace(/^\d+\.\s*/,"")}</div>;})}</div>}
-              {d.gaps.length===0&&d.tensions.length===0&&<div style={{fontSize:11,color:"#94A3B8",fontStyle:"italic",padding:"6px 0"}}>No gaps or tensions extracted.</div>}
+              {<div><div style={{fontSize:9,fontWeight:700,color:"#059669",textTransform:"uppercase",letterSpacing:0.6,marginBottom:6,marginTop:d.gaps.length>0?4:0}}>Unresolved Tensions ({logicalFindingSummary(d.metaFindings.tensions)})</div>{d.tensions.map(function(t,i){return <div key={i} style={{fontSize:11,color:"#334155",padding:"5px 8px",borderRadius:6,background:"#FFFFFF",border:"1px solid #BBF7D0",marginBottom:4,lineHeight:1.5}}>{t.replace(/^\d+\.\s*/,"")}</div>;})}</div>}
+              
             </div>
           </div>
         ) : <div style={{fontSize:11,color:"#94A3B8",fontStyle:"italic",padding:"16px 0",textAlign:"center"}}>Cross-Domain Tension Analysis has not run yet.</div>}
@@ -1443,7 +1420,7 @@ function governanceRecordToMarkdown(record){
   if(record.mostExposedToFailure&&record.mostExposedToFailure.length) out.push("## Most Exposed to Failure\n\n"+record.mostExposedToFailure.map(function(x){return "- "+x;}).join("\n"));
   if(record.nonNegotiableConditions&&record.nonNegotiableConditions.length) out.push("## Non-Negotiable Conditions\n\n"+record.nonNegotiableConditions.map(function(x){return "- "+x;}).join("\n"));
   if(record.governanceImplication) out.push("## Governance Implication\n\n"+record.governanceImplication);
-  if(record.extractionFlags&&record.extractionFlags.some(function(x){return /FALLBACK|COMPRESSION/i.test(x);})) out.push("## Extraction Note\n\nThis board-readable record was reconstructed deterministically from the completed technical analysis after structured extraction failed. Review the Technical Analysis for full context.");
+  if(record.extractionFlags&&record.extractionFlags.some(function(x){return /FALLBACK|COMPRESSION/i.test(x);})) out.push("## Extraction Note\n\nThis board-readable record was reconstructed deterministically from the completed technical analysis after structured extraction failed. Review the Technical Analysis for full context."+(record.headlineLabel==="Recommendation Signal"?" Full processed Director source is selected for the affected synthesis inputs; an input-budget block may prevent dispatch. Check stage status and request provenance.":""));
   return out.join("\n\n");
 }
 
@@ -1487,7 +1464,7 @@ function GovernanceRecord({record}){
       <span style={labelStyle}>Governance Implication</span><div style={{fontWeight:700,fontSize:12,color:"#0F1923"}}>{r.governanceImplication}</div>
     </div>}
     {r.extractionFlags&&r.extractionFlags.some(function(x){return /FALLBACK|COMPRESSION/i.test(x);})&&<div style={{padding:"8px 10px",borderRadius:8,background:"#FFF7ED",border:"1px solid #FED7AA",fontSize:10,color:"#92400E"}}>
-      Structured extraction required deterministic fallback. The Governance Record is source-derived; use Technical Analysis for the complete reasoning record.
+      Structured extraction required deterministic fallback. The Governance Record is source-derived; use Technical Analysis for the complete reasoning record. {r.headlineLabel==="Recommendation Signal"&&"Full processed Director source is selected for affected synthesis inputs, subject to the input-size guard. Check stage status and request provenance."}
     </div>}
   </div>;
 }
@@ -1530,6 +1507,7 @@ function DirectorCard({director,output,loading,expanded,onToggle,confidence,onEx
           <ul>{negativeScope.flags.map(function(flag,i){return <li key={flag.rule_id+"-"+flag.start} style={{marginBottom:7}}><strong>{flag.rule_id}</strong> (line {flag.line}): “{flag.match}” — {flag.review_question}{flag.cross_section_unknown?" Canonical section expresses uncertainty; check cross-section consistency.":""}</li>;})}</ul>
         </details>}
 
+        {!govRecord&&!isFailed&&<div style={{fontSize:10,color:"#92400E",marginBottom:8}}>Structured brief unavailable. Technical source remains visible; synthesis input selection is recorded in request provenance.</div>}
         {govRecord&&govView&&setGovView&&<GovToggle view={govView} setView={setGovView} hasContent={true}/>}
         {(!govRecord||govView==="technical")&&<div style={{fontSize:12,lineHeight:1.8,color:"#334155"}} dangerouslySetInnerHTML={{__html:renderMd(output,director.color)}}/>}
         {govRecord&&govView==="governance"&&govRecord}

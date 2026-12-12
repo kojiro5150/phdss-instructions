@@ -29,6 +29,10 @@ Challenge-set accuracy: 24/36 (66.7%). This is a challenge-set result only. It i
 
 ---
 
+**12 December 2026 — post-rehearsal mandate v1.1, L-01:** In the non-eligible rehearsal the detector flagged a negated statement that no ranking had been performed; repair was reported successful. Record as an observed false positive, not a confirmed constitutional violation. PA authorised recording only; no authority-detector code change. Human review and existing residual disclosures remain required.
+
+---
+
 ## L-02 — Participation status: runtime inference, not independent verification
 
 **Component:** Lived Experience Director, participation status section  
@@ -67,6 +71,10 @@ Specific forms include:
 **Current status:** The document-wide negative-scope discipline in `lived.md` was introduced to address this pattern. Its effectiveness has not been prospectively validated beyond F01.
 
 **Transfer implication:** Lived Experience Director outputs require human review for negative-scope assertions, particularly in sections downstream of the Participation & Representation Status section. An absence claim in Director output is not verified evidence that the absence occurred.
+
+---
+
+**12 December 2026 — post-rehearsal mandate v1.1, L-03:** Extend scope to downstream synthesis, Chair and Comparator, not only Lived Experience. In the predecessor rehearsal the Comparator strengthened lack of documentation of participation into a claim of non-occurrence; Chair retained the qualified distinction. R04 introduces explicit epistemic-status preservation in Comparator instruction only. Behavioural effectiveness remains untested. Review downstream outputs against the supplied source; absence of documentation does not establish real-world absence. OPEN pending review and eligible evidence.
 
 ---
 
@@ -696,6 +704,10 @@ The independent replay of RC1 established a specific consequential instance: **f
 
 ---
 
+**12 December 2026 — post-rehearsal mandate v1.1, L-29:** REOPENED on predecessor rehearsal evidence. Four named bold META finding lists were under-extracted as zero despite independently reported source counts of 4 conflicts, 4 assumptions, 4 reasoning gaps and 5 unresolved tensions. R01 branch correction distinguishes extracted, explicit none and unverified; preserves grouped findings and aligns UI/export. Invented format-matched isolated parser execution returned 4/4/4/5. Restricted replay, full regression, independent review and successor UI/export assessment remain pending. Prior remediation history is retained; no closure.
+
+---
+
 ## L-30 — Deterministic Governance Brief fallback can omit consequential findings
 
 **Classification:** Information preservation / downstream reasoning and governance presentation.
@@ -706,6 +718,10 @@ The independent replay of RC1 established a specific consequential instance: **f
 **Interim control (D6):** Enumerate all captured fallback events, including failed/empty-source cases. Identify the parent stage and event; retrieve the corresponding exact source artefact, verify its SHA-256 against `source_output_sha256`, and compare eligible extracted source items to the retained selected `final_response`. Account for grouping and deduplication; record counts, omitted content and significance, including potential constraints. The event has a source hash, not a complete separate source copy. If no fallback is observed in a verified complete export, record NOT EXERCISED, not resolved. Missing/unverifiable source or incomplete inventory is BLOCKED. Escalate consequential loss to the Protocol Authority against applicable Gate A criteria, particularly 3, 6 and 7. Disclosure alone does not establish acceptability.
 **Closure evidence:** Separately authorised remediation, above-cap deterministic fixtures and negative controls, independent review of exact head, and appropriate candidate validation of information preservation and actual operator disclosure. No RC2 remediation or closure is implied.
 **Transfer implication:** Do not interpret a compressed brief as exhaustive; inspect the verified full source and record any decision-relevant omission before reliance.
+
+---
+
+**12 December 2026 — post-rehearsal mandate v1.1, L-30:** PA supersedes the earlier D5 RC3 deferral only for A+B. The predecessor rehearsal exposed heading-dependent deterministic fallback extraction loss, including economic sensitivity and incentive analysis. R03 routes complete processed Director source to all five affected synthesis consumers after unusable compression, including outer exception or absent brief; retains Director failure and missing-source distinctions and request provenance. Conservative local serialized UTF-8 size guard blocks affected dispatch when full source exceeds its limit; this is not provider token verification. Display extraction may still omit content through headings/caps; D6 inventory, exact source hash, omitted items and actual dispatched synthesis input comparison remain mandatory. No semantic preservation or closure claim; full integration and independent review pending.
 
 ---
 
@@ -754,6 +770,22 @@ Reviewer reports stricter E03 source classification differs from dashboard and s
 **12 December 2026 — F-1/E06:** PA explicitly authorised the revised governance heuristic under Decision 7 condition 8. E06 separates completed non-failed execution from valid directional coverage (explicit NOT APPLICABLE excluded from applicable denominator); both unrounded >=77% for HIGH. UNKNOWN yields neutral NOT ASSESSABLE; zero denominator N/A. Stage Completeness equally weights completed Director analysis, META and Chair, excludes Stress Test. Historical Active Dir. Fidelity and Traceability Score exports and `test/fixtures/dashboard-states.js` are retained unchanged and predate E06; not directly comparable to revised metrics. HIGH requires META and Chair; Director plus Stress only now LOW absent UNKNOWN. No validated assurance claim. Dashboard/export share presentation. **OPEN pending independent exact-head review, integrated register reconciliation and eligible candidate browser verification/Criterion 7.** D03 separately registers L-33; preserve and reconcile both entries only under integration authority.
 
 **12 December 2026 — INT-E01 reconciliation:** Documentary and engineering histories consolidated in this one entry. The dated E06 note describes the earlier draft state; the implementation and independent E06 PASS now supersede the earlier documentary pending status. Historical measures/fixtures/exports remain unchanged and not directly comparable. No limitation closure or validated assurance claim.
+
+---
+
+## L-34 — Lexical epistemic-promotion guard false positives and residual scope
+
+**Classification:** Compression integrity / epistemic provenance.
+
+**Status:** OPEN — post-rehearsal R02 correction on unmerged branch, pending independent review and eligible validation.
+
+**Observed:** Predecessor rehearsal exposed false positives for qualified negation/conditional/prospective evidentiary language, contributing to deterministic fallback. The lexical detector is not a semantic adjudicator.
+
+**Bounded correction:** R02 distinguishes qualified language from affirmative strengthening, adds targeted documentation-gap and unsupported non-occurrence checks and preserves mixed-claim scrutiny. Existing six-case monotonicity fixture and new isolated targeted checks passed; full suite pending. Residual false positives/negatives, lexical co-occurrence and proposition-level ambiguity remain. R03 mitigates downstream source loss on unusable compression, not display omissions or all semantic errors. Comparator is not compressed; R04 separately addresses its instruction.
+
+**12 December 2026 — independent review at `eb1696a4e0c6e1155253bd0cb03285a68e579020`:** R02's first correction still rejected both actual rehearsal compressions because an article intervened between “as” and the evidence-status term. PA authorised one bounded precision correction with invented equivalent tests and restricted actual-output replay. A separate false-negative pattern, “No consultation took place”, is not caught by the current non-occurrence vocabulary. Record this residual gap; no additional detector engineering authorised for that pattern. Neither correction nor guard silence establishes semantic compliance.
+
+**Control:** Inspect rejected/selected compression responses and exact source hashes under D6. Review unsupported absence and strengthening throughout Director, synthesis, Chair and Comparator outputs. Do not interpret guard silence, a passing lexical test or instruction wording as proof of semantic compliance. Return consequential defects to PA.
 
 ---
 
@@ -838,3 +870,7 @@ A = accepted with disclosure; B = remediated in code, pending applicable RC2 evi
 | L-31 | B | Verify original Director source signals versus selected briefs; no invented direction; conditional fallback evidence. |
 | L-32 | B | Verify canonical preliminary signal and coverage where exercised; UI/export consistency. |
 | L-33 | B | Verify revised coverage, Stage Completeness, UNKNOWN and heuristic presentation; not validated assurance. |
+
+## Post-rehearsal D7 treatment addendum (12 December 2026)
+
+The 33 original D7 rows remain the historical approved record. The PA v1.1 mandate adds L-34 and supersedes only the specific treatments below: L-01 record false positive (no detector amendment); L-03 extend negative-scope review downstream; L-29 reopen and correct named-section extraction/UI-export parity; L-30 bounded A+B correction with D6 retained (other RC3 deferrals unchanged); L-34 register lexical guard residuals and require review. All 34 entries must be reconciled before Gate A; no waiver, closure or automatic acceptance.

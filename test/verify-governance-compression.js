@@ -13,6 +13,7 @@ import {
   deterministicSynthesisBrief,
   compressSynthesisOutput,
   formatBriefForSynthesis,
+  directorSynthesisInputKind,
 } from "../src/runtime/governance-compression.js";
 import {
   validDirectorBrief,
@@ -67,6 +68,58 @@ await check("Synthetic provenance monotonicity fixture",async function(){
   assert.ok(ids.has("invalid-inferred-to-established"));
   assert.ok(ids.has("invalid-convergence-to-confirmation"));
   assert.ok(ids.has("permitted-confidence-downshift"));
+});
+
+await check("R02: qualified evidence language and independent mixed-claim controls",async function(){
+  const weak="The modelled saving remains unverified. Resident consultation has not been documented.";
+  for(const statement of [
+    "The saving is not established.",
+    "The saving must be established.",
+    "The committee should not treat the saving as established.",
+    "The saving should not be treated as established.",
+    "The saving is not yet independently verified.",
+    "If the saving is confirmed, uncertainty can be reconsidered.",
+    "Resident consultation remains undocumented.",
+    "Resident consultation is absent from the supplied record.",
+    "The supplied record does not establish that resident consultation did not occur."
+  ])assert.equal(assessProvenanceMonotonicity(weak,statement).violates,false,statement);
+  for(const statement of [
+    "The saving is established.",
+    "The saving is not established, but the consultation is confirmed.",
+    "The saving is not established and consultation is confirmed.",
+    "The saving must be established. The consultation is verified.",
+    "Resident consultation has not occurred.",
+    "Resident consultation did not occur.",
+    "Consultation remains undocumented, but consultation did not occur."
+  ])assert.equal(assessProvenanceMonotonicity(weak,statement).violates,true,statement);
+  assert.equal(assessProvenanceMonotonicity(weak,JSON.stringify({a:"The saving is not established",b:"Consultation is verified"})).violates,true);
+  assert.equal(assessProvenanceMonotonicity(weak,JSON.stringify({a:"The saving must be established",b:"Consultation remains undocumented"})).violates,false);
+  assert.equal(assessProvenanceMonotonicity("Consultation did not occur. Its consequences are unknown.","Consultation did not occur.").violates,false);
+  assert.equal(assessProvenanceMonotonicity("Consultation is undocumented; the record does not establish that consultation did not occur.","Consultation did not occur.").violates,true);
+});
+
+await check("R02 round 2: article-bearing qualification and mixed claims",async function(){
+  // Invented examples only; actual rehearsal responses are checked offline.
+  const weak="The estimated efficiency gain is unverified. Participation is undocumented.";
+  for(const statement of [
+    "The committee should not treat the projected efficiency gain as an established operational finding.",
+    "The committee should not treat the projected $125,000 efficiency gain as an established operational finding.",
+    "The estimated efficiency gain should not be treated as an established finding.",
+    "The committee must not regard the estimate as a verified finding.",
+    "The committee should not describe the estimate as the independently verified result.",
+    "An estimate of the service benefit must be established before drawing conclusions."
+  ])assert.equal(assessProvenanceMonotonicity(weak,statement).violates,false,statement);
+  for(const statement of [
+    "The committee treats the projected efficiency gain as an established finding.",
+    "The efficiency gain is an established finding.",
+    "The projected $125,000 efficiency gain is an established operational finding.",
+    "The committee should not treat the projected $125,000 efficiency gain as an established operational finding, but participation is confirmed.",
+    "The committee should not treat the gain as an established finding, but participation is confirmed.",
+    "The committee should not treat the gain as an established finding and regards participation as verified.",
+    "The gain should not be treated as an established finding. Participation is verified."
+  ])assert.equal(assessProvenanceMonotonicity(weak,statement).violates,true,statement);
+  assert.equal(assessProvenanceMonotonicity(weak,JSON.stringify({a:"The gain should not be treated as an established finding",b:"Participation is a verified fact"})).violates,true);
+  assert.equal(assessProvenanceMonotonicity(weak,JSON.stringify({a:"The gain should not be treated as an established finding",b:"An estimate of service benefit must be established"})).violates,false);
 });
 
 await check("Executive discovery behavior",async function(){
@@ -380,12 +433,30 @@ await check("D3 neutral colour follows leading signal, not explanatory words",as
 });
 
 await check("Synthesis formatting preserves technical brief shape",async function(){
-  const text=formatBriefForSynthesis(JSON.stringify(validDirectorBrief),"fallback");
+  const text=formatBriefForSynthesis(JSON.stringify(validDirectorBrief),"**Recommendation Signal**: HALT — synthetic source.");
   assert.match(text,/DIRECTOR: Safety, Quality & Harm/);
   assert.match(text,/Signal: HALT \| Confidence: HIGH/);
   assert.match(text,/Critical Risks:/);
   assert.match(text,/Coverage Limit:/);
-  assert.equal(formatBriefForSynthesis("{bad json","fallback"),"fallback");
+  assert.match(formatBriefForSynthesis("{bad json","fallback"),/FULL PROCESSED DIRECTOR SOURCE FOLLOWS[\s\S]*fallback$/);
+});
+
+await check("R03 full-source routing preserves exact source and signal",async function(){
+  const source="**Recommendation Signal**: HALT\n"+("Invented sensitivity detail. ".repeat(100))+"\nFINAL DISTINCTIVE INCENTIVE DETAIL";
+  const brief=JSON.stringify(validDirectorBrief);
+  const fallback=deterministicDirectorBrief("Safety",source,"invented rejection");
+  assert.equal(directorSynthesisInputKind(brief,source),"BRIEF");
+  assert.equal(formatBriefForSynthesis(brief,source).includes("FINAL DISTINCTIVE"),false);
+  for(const value of [fallback,null,"{}",JSON.stringify({...validDirectorBrief,signal:"CAUTION"})]){
+    assert.equal(directorSynthesisInputKind(value,source),"FULL_SOURCE");
+    const input=formatBriefForSynthesis(value,source);
+    assert.ok(input.endsWith(source));
+    assert.match(input,/Signal: HALT \|/);
+  }
+  assert.equal(directorSynthesisInputKind(null,"[Director failed: invented timeout]"),"FAILED_DIRECTOR");
+  assert.match(formatBriefForSynthesis(null,"[Director failed: invented timeout]"),/DIRECTOR EXECUTION FAILED/);
+  assert.equal(directorSynthesisInputKind(brief,""),"SOURCE_UNAVAILABLE");
+  assert.doesNotMatch(formatBriefForSynthesis(brief,""),/Synthetic harm pathway/);
 });
 
 const app=fs.readFileSync("App_FINAL.jsx","utf8");

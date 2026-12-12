@@ -20,7 +20,7 @@ assert.throws(() => resolveBuildCommit(() => { throw new Error("git unavailable"
 const expectedD3="4ef27e91546aad3dd52db27e186233011c6f9230";
 assert.equal(Object.keys(INSTRUCTION_FILES).length,21);
 for(const key of Object.keys(INSTRUCTION_FILES)){
-  const expected=key==="lived"?"94c5851146d849957af9610935a85f674c6ab05d":(key==="surfacemap"||key==="probe")?expectedD3:"22b662999e01462fc4008446885a38df2cf735ad";
+  const expected=key==="lived"?"94c5851146d849957af9610935a85f674c6ab05d":(key==="surfacemap"||key==="probe")?expectedD3:key==="comparator"?"494152c8aebf0dc361ad5bdb357669110c5cc350":"22b662999e01462fc4008446885a38df2cf735ad";
   assert.equal(instructionSourceCommit(key),expected);
   assert.notEqual(instructionSourceCommit(key),A);
   assert.equal(instructionSourceUrl(key),"https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+expected+"/"+INSTRUCTION_FILES[key]);

@@ -21,3 +21,8 @@ Verify only B1, B2, NB1–NB6 and subsequent approved scope changes against orig
 ## Outstanding
 
 Original source identities confirmed (register needed one terminal newline). Canonical entry criteria and current repository files were not independently retrieved in this session; engineering facts are inherited from the original closure record. Actual candidate, time reconciliation, named assessor, storage, credential/provider arrangements, local CDN verification script and all runtime evidence remain outstanding. Version 0.2 is a proposed revision label only; no protocol adoption. The checklist remains 0/15. Register is not modified here.
+
+
+## Post-rehearsal v1.1 engineering amendments (12 December 2026)
+
+PA authorised R01–R04 only: R01 separate invented regression fixture and truthful META extraction/export, historical fixture unchanged; R02 targeted lexical qualification and unsupported non-occurrence checks; R03 full processed Director source on unusable compression with conservative local input-size guard and existing request provenance; R04 Comparator epistemic instruction at dedicated immutable commit `494152c8aebf0dc361ad5bdb357669110c5cc350`, one changed pin, existing 20 unchanged, independently supplied historical Comparator baseline override only. Record L-01 false positive, extended L-03, reopened L-29, limited L-30 A+B supersession and L-34 residuals. No new criteria. Targeted isolated R01/R02/R04 checks passed; full execution, restricted replay, source ancestry, exact-head review and successor evidence remain to be established. Revised ceiling 50 personal hours, nine consumed at authorisation; UX separate. Merge, successor tag, deployment and live execution reserved.

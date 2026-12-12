@@ -5,6 +5,7 @@ import {
   INSTRUCTION_COMMIT,
   BASELINE_INSTRUCTION_COMMIT,
   D3_SYNTHESIS_INSTRUCTION_COMMIT,
+  COMPARATOR_INSTRUCTION_COMMIT,
   instructionSourceCommit,
   instructionSourceUrl,
   GITHUB_BASE,
@@ -34,12 +35,13 @@ await check("instruction pin and manifest",async function(){
   const cdn = "https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@";
   assert.equal(BASELINE_INSTRUCTION_COMMIT,baseline);
   assert.equal(D3_SYNTHESIS_INSTRUCTION_COMMIT,"4ef27e91546aad3dd52db27e186233011c6f9230");
+  assert.equal(COMPARATOR_INSTRUCTION_COMMIT,"494152c8aebf0dc361ad5bdb357669110c5cc350");
   assert.equal(INSTRUCTION_COMMIT,livedV2);
   assert.equal(GITHUB_BASE,cdn+baseline+"/");
   assert.equal(LIVED_GITHUB_BASE,cdn+livedV2+"/");
   assert.equal(Object.keys(INSTRUCTION_FILES).length,21);
   for(const key of Object.keys(INSTRUCTION_FILES)){
-    const expected=key==="lived"?livedV2:(key==="surfacemap"||key==="probe")?D3_SYNTHESIS_INSTRUCTION_COMMIT:baseline;
+    const expected=key==="lived"?livedV2:(key==="surfacemap"||key==="probe")?D3_SYNTHESIS_INSTRUCTION_COMMIT:key==="comparator"?"494152c8aebf0dc361ad5bdb357669110c5cc350":baseline;
     assert.equal(instructionSourceCommit(key),expected,key);
     assert.equal(instructionSourceUrl(key),cdn+expected+"/"+INSTRUCTION_FILES[key],key);
   }
@@ -71,7 +73,7 @@ await check("lived v2 routing preserves baseline directors",async function(){
   }
   assert.deepStrictEqual(calls,[
     LIVED_GITHUB_BASE+"lived.md",
-    ...Object.keys(INSTRUCTION_FILES).filter(key=>key!=="lived").map(key=>((key==="surfacemap"||key==="probe")?("https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+D3_SYNTHESIS_INSTRUCTION_COMMIT+"/"):GITHUB_BASE)+INSTRUCTION_FILES[key]),
+    ...Object.keys(INSTRUCTION_FILES).filter(key=>key!=="lived").map(key=>((key==="surfacemap"||key==="probe")?("https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+D3_SYNTHESIS_INSTRUCTION_COMMIT+"/"):key==="comparator"?"https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@494152c8aebf0dc361ad5bdb357669110c5cc350/":GITHUB_BASE)+INSTRUCTION_FILES[key]),
   ]);
 });
 

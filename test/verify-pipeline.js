@@ -12,7 +12,10 @@ import {
   validateComparatorSchema,
   classifySessionGovernanceStatus,
   runGovernancePipeline,
+  checkFallbackInputBudget,
+  FALLBACK_INPUT_BYTE_LIMIT,
 } from "../src/pipeline.js";
+import { deterministicDirectorBrief } from "../src/runtime/governance-compression.js";
 import { pipelineSequenceContract } from "./fixtures/pipeline-sequence.js";
 import { livePartialSynthesis20260925 } from "./fixtures/live-partial-synthesis-2026-09-25.js";
 import { liveAuthorityFailures20260925 } from "./fixtures/live-authority-failures-2026-09-25.js";
@@ -701,6 +704,58 @@ await check("Director server-error retries preserve 10s and 15s backoff",async f
   await runGovernancePipeline(config,runtime,function(){});
   assert.equal(directorCalls,5);
   assert.deepStrictEqual(sleeps.slice(0,4),[10000,15000,3000,3000]);
+});
+
+await check("R03 outer exception, absent brief and mixed successful sources reach all consumers",async function(){
+  const calls={};let directorIndex=0;
+  const config=baseConfig();
+  const sources=[0,1,2].map(i=>directorOutput("CAUTION")+"\n"+("Invented body "+i+" ").repeat(180)+"\nDISTINCT FINAL DETAIL "+i);
+  const runtime={
+    ...fakeCompression("CAUTION"),
+    sleepImpl:async()=>{},
+    callClaudeImpl:async()=>sources[directorIndex++],
+    compressDirectorImpl:async(label,source)=>{
+      if(source.includes("DETAIL 0"))throw Error("invented outer failure");
+      if(source.includes("DETAIL 1"))return null;
+      return directorBrief(label,"CAUTION");
+    },
+    deterministicDirectorBriefImpl:deterministicDirectorBrief,
+    callGovernedSynthesisImpl:async(layer,system,user)=>{calls[layer]=user;return stageOutput(layer);},
+    repairChairDecisionBoundaryImpl:async text=>text,
+  };
+  const state=await runGovernancePipeline(config,runtime,()=>{});
+  for(const layer of ["surface_map","epistemic_audit","cross_domain_tension_analysis","reality_anchor","adversarial_probe"]){
+    assert.ok(calls[layer].includes("DISTINCT FINAL DETAIL 0"),layer);
+    assert.ok(calls[layer].includes("DISTINCT FINAL DETAIL 1"),layer);
+    assert.equal(calls[layer].includes("DISTINCT FINAL DETAIL 2"),false,layer);
+    assert.equal(state.governanceProvenance.stages[layer].user_message,calls[layer]);
+    const records=state.results.filter(r=>r.output.includes("DETAIL 0")||r.output.includes("DETAIL 1"));
+    for(const r of records)assert.ok(calls[layer].includes(r.output),layer+" exact processed source");
+  }
+  assert.equal(state.results.length,3);
+  assert.equal(state.governanceProvenance.compression_events.filter(e=>e.event_id.endsWith(":outer_fallback")).length,2);
+});
+
+await check("R03 local input guard blocks oversize without dispatch",async function(){
+  assert.ok(checkFallbackInputBudget("system","user")<FALLBACK_INPUT_BYTE_LIMIT);
+  assert.throws(()=>checkFallbackInputBudget("system","X".repeat(FALLBACK_INPUT_BYTE_LIMIT)),/R03_INPUT_BUDGET_BLOCKED/);
+  const calls=[];let index=0;
+  const runtime={
+    ...fakeCompression("CAUTION"),sleepImpl:async()=>{},
+    callClaudeImpl:async()=>directorOutput("CAUTION")+"\n"+(index++===0?"X".repeat(FALLBACK_INPUT_BYTE_LIMIT):"invented content"),
+    compressDirectorImpl:async()=>null,
+    deterministicDirectorBriefImpl:deterministicDirectorBrief,
+    callGovernedSynthesisImpl:async(layer)=>{calls.push(layer);return stageOutput(layer);},
+    repairChairDecisionBoundaryImpl:async text=>text,
+  };
+  const state=await runGovernancePipeline(baseConfig(),runtime,()=>{});
+  for(const layer of ["surface_map","epistemic_audit","cross_domain_tension_analysis","reality_anchor","adversarial_probe"]){
+    assert.ok(!calls.includes(layer),layer);
+    const record=state.governanceProvenance.stages[layer];
+    assert.equal(record.status,"failed",layer);
+    assert.match(record.error,/request not dispatched/);
+  }
+  assert.equal(state.ledgerRecord.session_governance_status,"INCOMPLETE_MANDATORY_SYNTHESIS_FAILURE");
 });
 
 assert.equal(pipelineSequenceContract.directorExecution.interDirectorDelayMs,3000);

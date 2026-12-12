@@ -76,3 +76,8 @@ Further engineering requires a demonstrated material blocker and separate author
 ## 5. Execution boundary
 
 This record does not authorise repository changes, candidate freeze, tag, deployment, fixture registration, live execution, external transfer, limitation closure or Gate A acceptance.
+
+
+## 6. Post-rehearsal engineering reopening (12 December 2026)
+
+Sections 1–5 preserve historical E01–E08 acceptance. After the non-eligible rehearsal, PA authorised bounded R01–R04 under mandate v1.1. The dedicated correction branch now contains the candidate corrections; **engineering acceptance is pending**, not inherited from E01–E08. The exact work-package identities are in the consolidated PA decision record. R01, R02 and R04 have targeted isolated checks only. R03 full-source routing, full clean install/validation/build, restricted replay, historical fixture identity, source ancestry and independent exact-head review must be verified before a separate merge decision. The fourth pin is Comparator-only at `494152c8aebf0dc361ad5bdb357669110c5cc350`. The original candidate/tag and rehearsal artefacts remain historical; no eligible evaluation or external transfer is authorised. Gate A NOT READY.

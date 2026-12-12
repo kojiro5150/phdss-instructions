@@ -13,15 +13,17 @@ const ECON=["budget","cost","savings","affordability","efficiency","return on in
 const PIN_LIVED="94c5851146d849957af9610935a85f674c6ab05d";
 const PIN_BASELINE="22b662999e01462fc4008446885a38df2cf735ad";
 const PIN_D3_SYNTHESIS="4ef27e91546aad3dd52db27e186233011c6f9230";
+const PIN_COMPARATOR="494152c8aebf0dc361ad5bdb357669110c5cc350";
 // Overrides are independently supplied by the caller for historical verification,
-// never inferred from the manifest. Default policy is the current E02 pins.
-const expectedSourceForFile=(file,overrides)=>overrides&&overrides[file]||((file==="lived.md")?PIN_LIVED:(file==="surfacemap.md"||file==="probe.md")?PIN_D3_SYNTHESIS:PIN_BASELINE);
+// never inferred from the manifest. Default policy is the current four-pin policy.
+const expectedSourceForFile=(file,overrides)=>overrides&&overrides[file]||((file==="lived.md")?PIN_LIVED:(file==="surfacemap.md"||file==="probe.md")?PIN_D3_SYNTHESIS:(file==="comparator.md")?PIN_COMPARATOR:PIN_BASELINE);
 const sha=v=>crypto.createHash("sha256").update(Buffer.from(String(v??""),"utf8")).digest("hex");
 const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
 function adaptive(text){const s=String(text||"").toLowerCase();if(AI.some(k=>s.includes(k)))return"digital";const d=DIGITAL.some(k=>s.includes(k));const e=ECON.some(k=>s.includes(k));if(d&&e)return"economics";if(d)return"digital";if(POLICY.some(k=>s.includes(k)))return"policy";if(e)return"economics";return"behaviour";}
 
 export async function verifyGovernanceProvenance({manifest,stageRecords,expectedDeployment=null,repoSlug="kojiro5150/phdss-instructions",sourceLoader=null,ledgerDocument=null,compressionEvents=[],expectedInstructionSources=null}){
   const failures=[],stages=[],fail=m=>failures.push(m);
+  if(expectedInstructionSources&&Object.hasOwn(expectedInstructionSources,"comparator.md")&&expectedInstructionSources["comparator.md"]!==PIN_BASELINE)fail("invalid historical Comparator source expectation");
   const by={};for(const r of stageRecords){if(by[r.stage_id]){fail("duplicate stage record: "+r.stage_id);continue;}by[r.stage_id]=r;}
 
   function recoverDecisionText(){
@@ -93,6 +95,8 @@ export async function verifyGovernanceProvenance({manifest,stageRecords,expected
     if(!reason&&ref.status!==r.status) reason="manifest stage status mismatch";
     if(!reason&&r.stage_id==="chair"&&!r.authority_repair) reason="Chair authority repair metadata missing";
     if(!reason&&(!Array.isArray(r.instruction_files)||!Array.isArray(r.instruction_runtime_sha256)||r.instruction_files.length===0||r.instruction_files.length!==r.instruction_runtime_sha256.length)) reason="instruction provenance incomplete";
+    // R04: the Comparator must attribute its own dedicated instruction, not a substitute file.
+    if(!reason&&stageSchema==="phdss.governance-stage-provenance.v3"&&r.stage_id==="comparator"&&(r.instruction_files.length!==1||r.instruction_files[0]!=="comparator.md"))reason="Comparator instruction file missing or substituted";
     // L-14: v3 source attribution is independent of byte equality at another pin.
     if(!reason&&stageSchema==="phdss.governance-stage-provenance.v3"){
       if(!Array.isArray(r.instruction_source_commits)||!Array.isArray(r.instruction_source_urls)
@@ -297,11 +301,11 @@ export function parseVerificationCliArgs(argv,maxPositionals) {
   let expectedInstructionSources=null;
   if(policyPath!==null){
     const policy=JSON.parse(fs.readFileSync(policyPath,"utf8"));
-    // E05 covers the two superseded pins only; all nineteen others retain
-    // their independent existing expectations. No wildcard or manifest input.
+    // E05 historical Surface Map/Probe expectations retained. R04 adds only
+    // the known superseded Comparator baseline. No wildcard or manifest input.
     if(!policy||typeof policy!=="object"||Array.isArray(policy)||Object.keys(policy).length===0)throw new Error("expected sources must be a nonempty JSON object");
     for(const [file,commit] of Object.entries(policy)){
-      if(!["surfacemap.md","probe.md"].includes(file)||typeof commit!=="string"||!/^[0-9a-f]{40}$/.test(commit))throw new Error("invalid historical source expectation: "+file);
+      if(!["surfacemap.md","probe.md","comparator.md"].includes(file)||typeof commit!=="string"||!/^[0-9a-f]{40}$/.test(commit)||(file==="comparator.md"&&commit!==PIN_BASELINE))throw new Error("invalid historical source expectation: "+file);
     }
     expectedInstructionSources=Object.freeze({...policy});
   }

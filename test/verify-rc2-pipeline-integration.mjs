@@ -11,7 +11,7 @@ import { validDirectorBrief } from "./fixtures/governance-record-contracts.js";
 const loaded={},sources={};
 for(const [key,file] of Object.entries(INSTRUCTION_FILES)){
   // Independent expected routing for the approved E02 instruction commit.
-  const commit=key==="lived"?INSTRUCTION_COMMIT:(key==="surfacemap"||key==="probe")?"4ef27e91546aad3dd52db27e186233011c6f9230":BASELINE_INSTRUCTION_COMMIT;
+  const commit=key==="lived"?INSTRUCTION_COMMIT:(key==="surfacemap"||key==="probe")?"4ef27e91546aad3dd52db27e186233011c6f9230":key==="comparator"?"494152c8aebf0dc361ad5bdb357669110c5cc350":BASELINE_INSTRUCTION_COMMIT;
   loaded[key]="INVENTED INSTRUCTION "+file;
   sources[key]={file,commit,url:"https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+commit+"/"+file};
 }
@@ -83,3 +83,28 @@ const verified=await verifyGovernanceBundle({
 });
 assert.equal(verified.status,"VALID",JSON.stringify(verified.errors));
 console.log("RC2 pipeline compression/source-to-export integration: PASS");
+
+// R03: actual rejected compression attempts produce a selected deterministic
+// display brief, while all affected synthesis requests receive full source.
+let dirIndex=0;
+const dispatched={};
+const fallbackRuntime={...runtime,
+  callClaudeImpl:async()=> "**Recommendation Signal**: CAUTION — invented rationale.\nConfidence: MEDIUM\nInvented source "+(++dirIndex)+"\n"+("Invented sensitivity material. ".repeat(100))+"\nSOURCE END "+dirIndex,
+  callGovernedSynthesisImpl:async(layer,system,user)=>{dispatched[layer]=user;return stage(layer);},
+  apiCallImpl:async(system,user)=>user.startsWith("Director:")&&user.includes("SOURCE END 1")?{text:"{}"}:runtime.apiCallImpl(system,user)
+};
+const fallbackState=await runGovernancePipeline(config,fallbackRuntime,()=>{});
+const fallbackProv=fallbackState.governanceProvenance;
+const firstDirector=fallbackState.results[0];
+const fallbackEvents=fallbackProv.compression_events.filter(e=>e.parent_stage_id==="director:"+firstDirector.id);
+assert.equal(fallbackEvents.filter(e=>e.status==="rejected").length,2);
+assert.equal(fallbackEvents.filter(e=>e.status==="fallback"&&e.selected).length,1);
+for(const layer of ["surface_map","epistemic_audit","cross_domain_tension_analysis","reality_anchor","adversarial_probe"]){
+  assert.ok(dispatched[layer].includes(firstDirector.output),layer);
+  assert.equal(fallbackProv.stages[layer].user_message,dispatched[layer]);
+  assert.equal(dispatched[layer].includes("SOURCE END 2"),false,layer);
+}
+const fallbackBundle=await createGovernanceExportBundle({manifest:fallbackProv.manifest,stages:fallbackProv.stages,compression_events:fallbackProv.compression_events,ledger_record:fallbackState.ledgerRecord});
+const verifiedFallback=await verifyGovernanceBundle({bundle:fallbackBundle,expectedDeployment:"UNRECORDED",sourceLoader:async(commit,file)=>"INVENTED INSTRUCTION "+file});
+assert.equal(verifiedFallback.status,"VALID",JSON.stringify(verifiedFallback.errors));
+console.log("R03 full-source fallback integration: PASS");

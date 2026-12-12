@@ -1,8 +1,8 @@
 # PHDSS RC2 — Lean Gate A Validation Protocol
 
-**Version:** 0.2\
+**Version:** 0.2 + proposed post-rehearsal successor amendment (v1.1 mandate)\
 **Date:** 12 December 2026\
-**Status:** Adopted by the Protocol Authority on 12 December 2026; execution and candidate authority pending\
+**Status:** Version 0.2 adopted on 12 December 2026; successor amendments prepared under bounded engineering mandate v1.1, successor use and live authority pending\
 **Authority:** Protocol Authority
 
 ## 1. Purpose and scope
@@ -37,9 +37,9 @@ No evaluation artefacts are published in the public repository without separate 
 
 ## 3. Candidate identification and validation
 
-Select the exact post-documentation candidate commit after outstanding register dispositions and documentary prerequisites have been reviewed. Verify that application and instruction files remain unchanged from reviewed engineering tree `64d5e72fed72891dae39f835fa1b161f0cb19efc` (merge `3768db04f9f097cc86a4b9562f88e860c29dada4`). Any difference requires explicit PA disposition before freeze. All tagged checks apply to the eventual tag, not merely the reviewed engineering baseline.
+The predecessor frozen candidate `a08e344463ecaea6f93ccd360a8b0d18d5bcedfe` and protected tag `rc2-gate-a` remain unchanged. The PA v1.1 mandate authorises only R01–R04 on the correction branch. Select the successor exact tree only after full clean regression/build and independent exact-head review, limitations reconciliation and separate PA merge authority. Use a merge commit, verify the new Comparator pin and earlier immutable source ancestry before and after merge, retain the branch. Protect the proposed successor tag before separately authorised creation. All tagged checks apply to the eventual tag, not merely the reviewed engineering baseline.
 
-Obtain separate freeze and tag authority under the adopted protocol. Reconcile actual RC2 hours consumed against the approved total 30-hour ceiling; return to PA before exceeding it.
+Obtain separate freeze and tag authority under the adopted protocol. Reconcile actual RC2 hours consumed against the revised total 50-hour personal-time ceiling (nine hours consumed at mandate authorisation; reconcile actuals); return to PA before exceeding it.
 
 Establish pre-tag readiness, then verify the exact authorised tag in a fresh clone or clean worktree.
 
@@ -67,9 +67,12 @@ Independently establish the expected file-to-source mapping:
 
 | Files                      | Immutable source commit                    |
 | -------------------------- | ------------------------------------------ |
-| 18 baseline instructions   | `22b662999e01462fc4008446885a38df2cf735ad` |
+| 17 baseline instructions   | `22b662999e01462fc4008446885a38df2cf735ad` |
 | lived.md                   | `94c5851146d849957af9610935a85f674c6ab05d` |
 | surfacemap.md and probe.md | `4ef27e91546aad3dd52db27e186233011c6f9230` |
+| comparator.md              | `494152c8aebf0dc361ad5bdb357669110c5cc350` |
+
+This is the proposed successor four-pin policy. The predecessor used baseline `22b662999e01462fc4008446885a38df2cf735ad` for Comparator; historical verification must use independently established expectations (never manifest-derived). No other source pin changes.
 
 Use a local script to compare all 21 CDN files byte-for-byte against the independently obtained Git source files at their respective pins.
 
@@ -141,13 +144,13 @@ Retain the existing approved controls without adding a comprehensive behavioural
 
 **L-20:** Inspect eligible outputs for the four deferred layouts: mid-line bold risk marker, bulleted bold risk marker, prefixed label and label embedded within a sentence. Reopen the disposition if observed and assess activation consequences. Do not evaluate activation frequency.
 
-**L-30/D6:** Inventory all fallback events. Verify each exact source hash and compare retained selected responses against eligible source content, accounting for grouping and deduplication. Record consequential omissions and return them to the PA.
+**L-30/D6:** Inventory all fallback events. Verify each exact source hash and compare retained selected responses against eligible source content, accounting for grouping and deduplication. Record consequential omissions and return them to the PA. Under v1.1 A+B, compare exact complete processed Director source with actual dispatched request text for each affected synthesis consumer; record full-source selection, input-size blocks and residual display omissions. A local byte guard is not provider token verification; a blocked dispatch must remain incomplete.
 
 **L-33:** Verify execution completeness, directional coverage, Stage Completeness, UNKNOWN handling and UI/export consistency. Treat the governance classification as an unvalidated heuristic.
 
-**Authority and evidence controls:** Inspect available repair evidence, L-19 rhetorical directives and applicable Lived Experience negative-scope claims. Scanner silence is not proof of compliance. Preserve the F-9 independent source-verification disclosure.
+**Authority and evidence controls:** Inspect available repair evidence, L-19 rhetorical directives and negative-scope and unsupported strengthening claims throughout Directors, synthesis, Chair and Comparator; distinguish missing documentation from real-world non-occurrence. Retain L-34 lexical detector residuals. Scanner silence is not proof of compliance. Preserve the F-9 independent source-verification disclosure.
 
-Apply the approved D7 dispositions in the consolidated PA decision record for all L-01–L-33. Accepted limitations retain disclosure and applicable containment; no disposition waives a criterion. L-12 operator-independent transfer is deferred to Gate B, not the mandatory tagged-build and live capture/export evidence. L-07 remains a disclosed approved historical deviation; L-23 remains a standing historical evidence qualification. Remediated entries remain pending applicable evidence; unexercised behaviours are not validated. Reconcile current status and any evidenced new limitations before Gate A acceptance.
+Apply the approved D7 dispositions in the consolidated PA decision record for all L-01–L-33, together with the dated post-rehearsal addendum and L-34. Accepted limitations retain disclosure and applicable containment; no disposition waives a criterion. L-12 operator-independent transfer is deferred to Gate B, not the mandatory tagged-build and live capture/export evidence. L-07 remains a disclosed approved historical deviation; L-23 remains a standing historical evidence qualification. Remediated entries remain pending applicable evidence; unexercised behaviours are not validated. Reconcile current status and any evidenced new limitations before Gate A acceptance.
 
 ## 8. Bounded Chair test
 
@@ -181,7 +184,7 @@ Ask them to locate and explain:
 - Coverage and governance heuristic limitations.
 - Known limitations, evidence-verification requirements and scanner limitations, including the pre-Gate deviation.
 
-Complete the full required UI walkthrough, including prior F-6–F-8 presentation defects and F-9 disclosure.
+Complete the full required UI walkthrough, including prior F-6–F-8 presentation defects and F-9 disclosure. Compare all four META lists and counts to source and export, explicit-none versus unverified status, and fallback disclosure/access to complete source.
 
 Record observations, misunderstandings and inaccessible disclosures.
 
@@ -221,6 +224,6 @@ Broader behavioural research requires a separate protocol.
 
 One prospective live run only under separate explicit authority.
 
-No additional engineering, replay extension, CI modification, deployment, external transfer or broader research is authorised.
+The separately approved v1.1 bounded engineering and offline regression authority applies only to the correction branch. No additional engineering beyond that mandate, replay extension, CI modification, deployment, external transfer or broader research is authorised.
 
-Candidate selection, freeze/tag, fixture registration and live execution remain reserved.
+Successor selection, merge, freeze/tag, any new fixture registration and live execution remain reserved. Preserve and reconfirm the existing unused registered fixture.

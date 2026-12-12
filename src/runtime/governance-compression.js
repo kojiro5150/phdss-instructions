@@ -21,30 +21,68 @@ function countMatches(text,pattern) {
   return (String(text||"").match(pattern)||[]).length;
 }
 
+// R02: bounded lexical diagnostic, not proposition-level semantic verification.
+// Inspect JSON string fields independently. Negation in one field does not
+// exempt an assertion in a neighbouring field.
+function evidenceTextFields(text){
+  try {
+    const values=[];
+    const walk=v=>{
+      if(typeof v==="string")values.push(v);
+      else if(Array.isArray(v))v.forEach(walk);
+      else if(v&&typeof v==="object")Object.values(v).forEach(walk);
+    };
+    walk(JSON.parse(text));
+    return values;
+  } catch { return [String(text||"")]; }
+}
+function clausePrefix(text,index){
+  return text.slice(Math.max(0,index-180),index)
+    .split(/[.;!?\n]|\b(?:but|however|whereas|although|nevertheless)\b|,\s*(?:and|or)\s+/i).at(-1);
+}
+// Permit a bounded article/modifier sequence in a negated complement, not
+// arbitrary intervening text or a later independent proposition.
+function qualifiedStrong(prefix){
+  // A thousands separator within a numeral is not a clause boundary.
+  prefix=prefix.replace(/(\d),(?=\d{3}(?:\D|$))/g,"$1");
+  return /\b(?:not(?:\s+(?:yet|been|independently)){0,3}|never|(?:cannot|can't|could not|may not|might not|must|should|would|could|may|might|will need to|needs? to|has to|have to|is to|remains? to)\s+(?:yet\s+)?be|not\s+be|not\s+been)\s*$/i.test(prefix)
+    || /\b(?:should not|must not|cannot|do not|does not)\s+(?:treat|regard|describe|characterise|characterize|present|classify)\b(?:(?!\b(?:as|and|or)\b)[^,;.!?\n]){1,120}\bas\s+(?:(?:a|an|the)\s+)?(?:(?:independently|fully|conclusively|definitively|empirically|formally|already|well)\s+){0,2}$/i.test(prefix)
+    || /\b(?:should not|must not|cannot)\s+be\s+(?:treated|regarded|described|characterised|characterized|presented|classified)\s+as\s+(?:(?:a|an|the)\s+)?(?:(?:independently|fully|conclusively|definitively|empirically|formally|already|well)\s+){0,2}$/i.test(prefix)
+    || /\b(?:if|unless|until|provided that)\b[^,;.!?\n]{0,120}\b(?:is|are|was|were|be|been)\s*$/i.test(prefix);
+}
+function hasStrongAssertion(text){
+  return evidenceTextFields(text).some(field=>Array.from(field.matchAll(/\b(?:confirmed|verified|established|proven)\b/gi))
+    .some(m=>!qualifiedStrong(clausePrefix(field,m.index))));
+}
+const weakEvidencePattern=()=>/\b(?:unknown|not supplied|unverified|unconfirmed|undocumented|not (?:been )?(?:demonstrated|documented|established|verified|confirmed)|no documentation|inferred|speculative)\b/gi;
+function hasAbsenceAssertion(text){
+  return evidenceTextFields(text).some(field=>Array.from(field.matchAll(/\b(?:does not exist|do not exist|non[- ]existent|absent|(?:has|have|had) not occurred|did not occur|(?:has|have|had) never occurred|never occurred)\b/gi)).some(m=>{
+    const before=clausePrefix(field,m.index);
+    const after=field.slice(m.index+m[0].length,m.index+m[0].length+100);
+    if(/^absent$/i.test(m[0])&&/^\s+(?:from|in)\s+(?:the\s+)?(?:(?:supplied|provided|available|current)\s+)?(?:record|evidence|documentation|material)\b/i.test(after))return false;
+    if(/\b(?:does not|do not|did not|cannot|can't|must not|should not)\s+(?:establish|prove|confirm|infer|imply|demonstrate|conclude|mean)\b[^,;.!?\n]{0,100}\b(?:that|whether)\s+[^,;.!?\n]{0,90}$/i.test(before))return false;
+    if(/\b(?:if|unless|until|whether)\s+[^,;.!?\n]{0,100}$/i.test(before))return false;
+    return true;
+  }));
+}
 export function assessProvenanceMonotonicity(sourceText, compressedText) {
   const source=String(sourceText||"");
   const out=String(compressedText||"");
-
-  const sourceLow=countMatches(source,/\b(?:unknown|not supplied|unverified|unconfirmed|not (?:been )?demonstrated|inferred|speculative)\b/gi);
+  const sourceLow=countMatches(source,weakEvidencePattern());
   const sourceDirectors=countMatches(source,/\bDirector\b/gi);
-  const outputStrong=/\b(?:confirmed|verified|established|proven)\b/i.test(out);
-  const sourceStrong=/\b(?:confirmed|verified|established|proven)\b/i.test(source);
+  const outputStrong=hasStrongAssertion(out);
+  const sourceStrong=hasStrongAssertion(source);
 
   if(sourceLow>=3 && sourceDirectors>=3 && outputStrong && !sourceStrong) {
     return {violates:true,reason:"CONVERGENCE_TO_CONFIRMATION"};
   }
-
   if(sourceLow>0 && outputStrong && !sourceStrong) {
     return {violates:true,reason:"EPISTEMIC_STATUS_PROMOTION"};
   }
-
-  const sourceHasWeakExistence=/\b(?:not supplied|unverified|unconfirmed|not (?:been )?demonstrated|unknown)\b/i.test(source);
-  const outputClaimsAbsence=/\b(?:does not exist|do not exist|non[- ]existent|absent)\b/i.test(out);
-  const sourceClaimsAbsence=/\b(?:does not exist|do not exist|non[- ]existent|absent)\b/i.test(source);
-  if(sourceHasWeakExistence && outputClaimsAbsence && !sourceClaimsAbsence) {
+  const sourceHasWeakExistence=/\b(?:not supplied|unverified|unconfirmed|undocumented|not (?:been )?(?:demonstrated|documented|established|verified|confirmed)|no documentation|unknown)\b/i.test(source);
+  if(sourceHasWeakExistence && hasAbsenceAssertion(out) && !hasAbsenceAssertion(source)) {
     return {violates:true,reason:"ABSENCE_PROMOTION"};
   }
-
   return {violates:false,reason:null};
 }
 
@@ -200,7 +238,25 @@ export async function compressSynthesisOutput(moduleLabel,fullOutput,runtime) {
   return fallback;
 }
 
+// R03: distinguish a failed Director from a failed or missing compression.
+export function directorSynthesisInputKind(briefJson,fullOutput){
+  const source=String(fullOutput||"");
+  if(!source.trim())return "SOURCE_UNAVAILABLE";
+  const signal=classifyDirectorSignal(source);
+  if(signal==="FAILED")return "FAILED_DIRECTOR";
+  if(!isValidDirectorBriefText(briefJson))return "FULL_SOURCE";
+  const brief=JSON.parse(briefJson);
+  if(brief.signal!==signal||brief.overflow_flags.some(flag=>/^DETERMINISTIC_FALLBACK\b/i.test(flag)))return "FULL_SOURCE";
+  return "BRIEF";
+}
+
 export function formatBriefForSynthesis(briefJson, fallbackFullOutput) {
+  const source=String(fallbackFullOutput||"");
+  const kind=directorSynthesisInputKind(briefJson,source);
+  if(kind==="SOURCE_UNAVAILABLE")return "DIRECTOR SOURCE UNAVAILABLE — synthesis must not substitute a brief for missing source.";
+  if(kind==="FAILED_DIRECTOR")return "Signal: FAILED | Confidence: LOW\nDIRECTOR EXECUTION FAILED:\n"+source;
+  if(kind==="FULL_SOURCE")return "Signal: "+classifyDirectorSignal(source)+" | Confidence: see Director source\nCOMPRESSION UNAVAILABLE OR REJECTED — FULL PROCESSED DIRECTOR SOURCE FOLLOWS (not a compressed brief):\n"+source;
+
   try {
     var b = JSON.parse(briefJson);
     var lines = [
@@ -216,5 +272,5 @@ export function formatBriefForSynthesis(briefJson, fallbackFullOutput) {
     if (b.coverage_limit) lines.push("Coverage Limit: "+b.coverage_limit);
     if (b.overflow_flags&&b.overflow_flags.length) lines.push("⚑ Overflow: "+b.overflow_flags.join("; "));
     return lines.join("\n");
-  } catch(e) { return fallbackFullOutput||briefJson; }
+  } catch(e) { return "Signal: "+classifyDirectorSignal(source)+" | Confidence: see Director source\nCOMPRESSION UNAVAILABLE — FULL PROCESSED DIRECTOR SOURCE FOLLOWS:\n"+source; }
 }
