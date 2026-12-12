@@ -445,6 +445,8 @@ The second is not a function of the first. A single HALT among thirteen Director
 
 **12 December 2026 — RC2-E01 draft / E01-7:** At baseline `4964804`, 4 PROCEED / 1 CAUTION / 4 HALT resolves to PROCEED as historically described above. Under approved D3, the E01 draft returns MIXED for that distribution; 12 PROCEED / 1 HALT still resolves to PROCEED. Neither distribution establishes constraint status. This does not resolve L-21's representation limitation or establish candidate readiness.
 
+**12 December 2026 — E03 draft:** Individual brief signals use the same source classifier as the aggregate tally; model-mediated mismatches are rejected. See L-31 in D01; no implementation on main or eligible RC2 validation is established. L-20 stress-trigger extraction remains unchanged.
+
 ---
 
 ## L-22 — Adversarial Probe challenge direction is instructed, not enforced

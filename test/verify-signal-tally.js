@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 import {
   extractDirectorSignal,
+  classifyDirectorSignal,
   dominantSignalFromCounts,
   tallyDirectorSignals,
 } from "../src/signal-tally.js";
@@ -33,6 +34,21 @@ await check("signal extraction",async function(){
   assert.equal(extractDirectorSignal("**Recommendation Signal**: proceed"),null);
   assert.equal(extractDirectorSignal("no signal here"),null);
   assert.equal(extractDirectorSignal(undefined),null);
+});
+
+await check("E03 preserves distinct source signal states",async function(){
+  for(const signal of ["PROCEED","CAUTION","HALT"])assert.equal(classifyDirectorSignal(directorOutput(signal)),signal);
+  assert.equal(classifyDirectorSignal(NOT_APPLICABLE_OUTPUT),"NOT APPLICABLE");
+  assert.equal(classifyDirectorSignal("**Recommendation Signal**: NOT APPLICABLE"),"NOT APPLICABLE");
+  assert.equal(classifyDirectorSignal("Useful analysis without a signal."),"UNDEFINED");
+  assert.equal(classifyDirectorSignal("[Director failed: timeout]"),"FAILED");
+  assert.equal(classifyDirectorSignal("[Director failed: NOT APPLICABLE]"),"FAILED");
+  assert.equal(classifyDirectorSignal("An unrelated NOT APPLICABLE example"),"UNDEFINED");
+  assert.equal(classifyDirectorSignal("**Recommendation Signal**: NOT HALT"),"UNDEFINED");
+  assert.equal(classifyDirectorSignal(directorOutput("HALT")+"\n"+directorOutput("PROCEED")),"UNDEFINED");
+  assert.equal(classifyDirectorSignal(directorOutput("HALT")+"\n"+directorOutput("HALT")),"HALT");
+  const t=tallyDirectorSignals([{output:"[Director failed: timeout]"},{output:NOT_APPLICABLE_OUTPUT},{output:"Useful analysis."}]);
+  assert.deepStrictEqual({...t},{proceed:0,caution:0,halt:0,notApplicable:1,undefinedCount:2,total:3,dominant:"UNKNOWN"});
 });
 
 await check("D3 aggregate semantics (unique leader, all ties, zero)",async function(){

@@ -15,6 +15,7 @@ import {
 } from "../authority-contract.js";
 import { apiCall as defaultApiCall } from "./anthropic-client.js";
 import { emitCompressionEvent } from "./compression-provenance.js";
+import { classifyDirectorSignal } from "../signal-tally.js";
 
 function countMatches(text,pattern) {
   return (String(text||"").match(pattern)||[]).length;
@@ -48,7 +49,7 @@ export function assessProvenanceMonotonicity(sourceText, compressedText) {
 }
 
 export function compressionSystem() {
-  return "You are the Governance Brief Extractor for a Public Health Decision Stewardship Board.\n\nYou receive the full output of a single Director and compress it into a structured Governance Brief JSON object. This JSON serves two consumers: the synthesis pipeline (which reads the technical fields) and a board-readable Governance Record display (which reads the governance_record fields). Populate both fully from the same source output — do not treat either as optional.\n\nRULES — TECHNICAL FIELDS:\n1. Extract, do not paraphrase, any named legal/regulatory/statutory blockers verbatim in regulatory_blockers.\n2. signal must exactly match the Director's Recommendation Signal (PROCEED / CAUTION / HALT). If the output contains a failure error, use FAILED.\n3. confidence must match the Director's stated or implied confidence level (HIGH / MEDIUM / LOW).\n4. core_judgment must stand alone.\n5. overflow_flags must capture any finding too nuanced to compress.\n6. prerequisites are non-negotiable conditions that must be met before the decision is defensible.\n\nRULES — GOVERNANCE RECORD FIELDS:\n8. key_discovery: the single most important finding from this Director, in plain language. 1-2 sentences.\n9. primary_tension: the core trade-off or conflict this domain surfaces, framed as 'X versus Y'. One sentence.\n10. signal_rationale: why this Director landed on its signal, in plain language. 1-2 sentences.\n11. room_should_discuss: 3-5 questions the board should actually discuss.\n12. most_likely_to_benefit: 1-4 short phrases naming who benefits if this domain's concerns are heeded.\n13. most_exposed_to_failure: 1-4 short phrases naming who bears the cost if this domain's concerns are ignored.\n14. non_negotiable_conditions: source-grounded conditions in plain language.\n15. governance_implication: the single takeaway sentence for the decision as a whole.\n16. Do not invent content. Empty source fields must stay empty.\n17. EPISTEMIC PROVENANCE IS MONOTONIC: compression may preserve or lower confidence when the source warrants it, but must never increase evidentiary status. Preserve unknown, not supplied, unverified, unconfirmed, not demonstrated, inferred, and speculative status. Do not rewrite these as verified, confirmed, established, absent, non-existent, or does not exist unless the source itself supplies that stronger status. Convergence is not corroboration; repetition is not verification; absence of supplied evidence is not evidence of absence.\n\nReturn ONLY valid JSON in this exact shape:\n{\"director\":\"\",\"signal\":\"\",\"confidence\":\"\",\"core_judgment\":\"\",\"critical_risks\":[],\"assumptions\":[],\"prerequisites\":[],\"view_change_triggers\":[],\"coverage_limit\":\"\",\"regulatory_blockers\":[],\"overflow_flags\":[],\"governance_record\":{\"key_discovery\":\"\",\"primary_tension\":\"\",\"signal_rationale\":\"\",\"room_should_discuss\":[],\"most_likely_to_benefit\":[],\"most_exposed_to_failure\":[],\"non_negotiable_conditions\":[],\"governance_implication\":\"\"}}\n\nNo preamble, no commentary, no markdown fences.";
+  return "You are the Governance Brief Extractor for a Public Health Decision Stewardship Board.\n\nYou receive the full output of a single Director and compress it into a structured Governance Brief JSON object. This JSON serves two consumers: the synthesis pipeline (which reads the technical fields) and a board-readable Governance Record display (which reads the governance_record fields). Populate both fully from the same source output — do not treat either as optional.\n\nRULES — TECHNICAL FIELDS:\n1. Extract, do not paraphrase, any named legal/regulatory/statutory blockers verbatim in regulatory_blockers.\n2. signal must equal the authoritative source classification supplied with this request: PROCEED / CAUTION / HALT / NOT APPLICABLE / UNDEFINED / FAILED. Never infer a directional signal from analysis or turn missing evidence into CAUTION. UNDEFINED means no usable explicit signal, not failed analysis; retain useful analytical content.\n3. confidence must match the Director's stated or implied confidence level (HIGH / MEDIUM / LOW).\n4. core_judgment must stand alone.\n5. overflow_flags must capture any finding too nuanced to compress.\n6. prerequisites are non-negotiable conditions that must be met before the decision is defensible.\n\nRULES — GOVERNANCE RECORD FIELDS:\n8. key_discovery: the single most important finding from this Director, in plain language. 1-2 sentences.\n9. primary_tension: the core trade-off or conflict this domain surfaces, framed as 'X versus Y'. One sentence.\n10. signal_rationale: why this Director landed on its signal, in plain language. 1-2 sentences.\n11. room_should_discuss: 3-5 questions the board should actually discuss.\n12. most_likely_to_benefit: 1-4 short phrases naming who benefits if this domain's concerns are heeded.\n13. most_exposed_to_failure: 1-4 short phrases naming who bears the cost if this domain's concerns are ignored.\n14. non_negotiable_conditions: source-grounded conditions in plain language.\n15. governance_implication: the single takeaway sentence for the decision as a whole.\n16. Do not invent content. Empty source fields must stay empty.\n17. EPISTEMIC PROVENANCE IS MONOTONIC: compression may preserve or lower confidence when the source warrants it, but must never increase evidentiary status. Preserve unknown, not supplied, unverified, unconfirmed, not demonstrated, inferred, and speculative status. Do not rewrite these as verified, confirmed, established, absent, non-existent, or does not exist unless the source itself supplies that stronger status. Convergence is not corroboration; repetition is not verification; absence of supplied evidence is not evidence of absence.\n\nReturn ONLY valid JSON in this exact shape:\n{\"director\":\"\",\"signal\":\"\",\"confidence\":\"\",\"core_judgment\":\"\",\"critical_risks\":[],\"assumptions\":[],\"prerequisites\":[],\"view_change_triggers\":[],\"coverage_limit\":\"\",\"regulatory_blockers\":[],\"overflow_flags\":[],\"governance_record\":{\"key_discovery\":\"\",\"primary_tension\":\"\",\"signal_rationale\":\"\",\"room_should_discuss\":[],\"most_likely_to_benefit\":[],\"most_exposed_to_failure\":[],\"non_negotiable_conditions\":[],\"governance_implication\":\"\"}}\n\nNo preamble, no commentary, no markdown fences.";
 }
 
 export function executiveDiscovery(text) {
@@ -65,15 +66,14 @@ export function stripJsonFenceText(text) {
 }
 
 export function deterministicDirectorBrief(directorLabel, fullOutput, reason) {
-  var sigMatch=(fullOutput||"").match(/\*\*Recommendation Signal\*\*:?[^A-Z]*(PROCEED|CAUTION|HALT)/i);
-  var sig=sigMatch?sigMatch[1].toUpperCase():"CAUTION";
+  const sig=classifyDirectorSignal(fullOutput);
   var confidence=safeMatch(fullOutput,/(?:Confidence|Overall Confidence)\s*:?\s*\*{0,2}(HIGH|MEDIUM|LOW)\*{0,2}/i,1)||"LOW";
   var conditions=dedupItems(extractBulletLines(fullOutput,"Non-Negotiable Conditions").concat(extractBulletLines(fullOutput,"Prerequisites")).concat(extractBulletLines(fullOutput,"Non-Negotiable Safety Conditions"))).slice(0,8);
   var risks=dedupItems(extractBulletLines(fullOutput,"Credible Harm Scenarios").concat(extractBulletLines(fullOutput,"Likely Failure Modes")).concat(extractBulletLines(fullOutput,"Unintended Consequence Risks"))).slice(0,8);
   var assumptions=dedupItems(extractBulletLines(fullOutput,"Assumptions Used (Explicit)").concat(extractBulletLines(fullOutput,"Key Assumptions"))).slice(0,8);
   var key=executiveDiscovery(fullOutput);
   var tension=extractSection(fullOutput,"Primary Tension")||"";
-  var rationale=safeMatch(fullOutput,/\*\*Recommendation Signal\*\*:?[^A-Z]*(?:PROCEED|CAUTION|HALT)[^\n]*[—-]\s*([^\n]+)/i,1)||"";
+  var rationale=["PROCEED","CAUTION","HALT"].includes(sig)?(safeMatch(fullOutput,/\*\*Recommendation Signal\*\*:?[^A-Z]*(?:PROCEED|CAUTION|HALT)[^\n]*[—-]\s*([^\n]+)/,1)||""):"";
   return JSON.stringify({
     director:directorLabel,signal:sig,confidence:String(confidence).toUpperCase(),core_judgment:key||"See full Director analysis.",
     critical_risks:risks,assumptions:assumptions,prerequisites:conditions,view_change_triggers:extractBulletLines(fullOutput,"View Change Triggers").slice(0,6),
@@ -92,7 +92,8 @@ export async function compressDirectorOutput(directorLabel, fullOutput, runtime)
   const parent="director:"+(runtime&&runtime.stageId?runtime.stageId.replace(/^director:/,""):String(directorLabel).toLowerCase().replace(/[^a-z0-9]+/g,"_"));
   const source=String(fullOutput||"");
   const capture=async data=>emitCompressionEvent(runtime,Object.assign({parent_stage_id:parent,compression_kind:"director",source_output:source,captured_at:new Date().toISOString()},data));
-  if (/^\[Director failed:/i.test(source.trim())) {
+  const sourceSignal=classifyDirectorSignal(source);
+  if (sourceSignal === "FAILED") {
     const failedBrief=JSON.stringify({director:directorLabel,signal:"FAILED",confidence:"LOW",core_judgment:"Director failed to complete. Full error: "+fullOutput,critical_risks:[],assumptions:[],prerequisites:[],view_change_triggers:[],coverage_limit:"Director did not complete.",regulatory_blockers:[],overflow_flags:["DIRECTOR_FAILED"],governance_record:{key_discovery:"Director did not complete.",primary_tension:"",signal_rationale:"",room_should_discuss:[],most_likely_to_benefit:[],most_exposed_to_failure:[],non_negotiable_conditions:[],governance_implication:""}});
     if(!isValidDirectorBriefText(failedBrief)) throw new Error("invalid failed Director Governance Brief schema");
     await capture({event_id:"compression:"+parent+":fallback:0",mode:"deterministic",attempt_index:0,status:"fallback",selected:true,final_response:failedBrief,error:"Director failed before compression"});
@@ -102,7 +103,7 @@ export async function compressDirectorOutput(directorLabel, fullOutput, runtime)
   for(let attempt=0;attempt<2;attempt++) {
     const suffix=attempt===0?"":"\n\nYour previous extraction attempt was unusable. Return the complete JSON object with every governance_record field present. Do not truncate it.";
     const system=compressionSystem();
-    const user="Director: "+directorLabel+"\n\nFull Director Output:\n"+source+suffix;
+    const user="Director: "+directorLabel+"\n\nAuthoritative source signal classification: "+sourceSignal+". Copy this value exactly; do not infer a directional signal.\n\nFull Director Output:\n"+source+suffix;
     const requestId="compression:"+parent+":attempt:"+(attempt+1);
     // The request sidecar is emitted and hashed BEFORE the model call.
     await capture({event_id:requestId+":request",phase:"request",mode:"model",attempt_index:attempt+1,status:"pending",selected:false,system_prompt:system,user_message:user});
@@ -111,6 +112,7 @@ export async function compressDirectorOutput(directorLabel, fullOutput, runtime)
       raw=await apiCallFor(runtime)(system,user,false,runtime&&runtime.fetchImpl);
       txt=stripJsonFenceText(raw.text);
       if(!isValidDirectorBriefText(txt))throw new Error("invalid Director Governance Brief schema");
+      if(JSON.parse(txt).signal!==sourceSignal)throw new Error("Director signal attribution mismatch: expected "+sourceSignal);
       const assessment=assessProvenanceMonotonicity(source,txt);
       if(assessment.violates)throw new Error("Director Governance Brief provenance violation: "+assessment.reason);
       await capture({event_id:requestId+":result",phase:"result",mode:"model",attempt_index:attempt+1,status:"success",selected:true,system_prompt:system,user_message:user,raw_response:raw.text,final_response:txt});
@@ -122,6 +124,7 @@ export async function compressDirectorOutput(directorLabel, fullOutput, runtime)
   }
   const fallback=deterministicDirectorBrief(directorLabel,source,lastError);
   if(!isValidDirectorBriefText(fallback))throw new Error("invalid deterministic Director Governance Brief schema");
+  if(JSON.parse(fallback).signal!==sourceSignal)throw new Error("deterministic Director signal attribution mismatch");
   await capture({event_id:"compression:"+parent+":fallback:3",mode:"deterministic",attempt_index:3,status:"fallback",selected:true,final_response:fallback,error:lastError});
   return fallback;
 }

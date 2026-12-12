@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   GOVERNANCE_RECORD_CONTRACT_VERSION,
+  DIRECTOR_SIGNALS,
   SYNTHESIS_VERDICT_FIELDS,
   DIRECTOR_GOVERNANCE_RECORD_FIELDS,
   DIRECTOR_BRIEF_FIELDS,
@@ -15,6 +16,8 @@ import {
 import {
   validDirectorBrief,
   validFailedDirectorBrief,
+  validUndefinedDirectorBrief,
+  validNotApplicableDirectorBrief,
   validSurfaceBrief,
   validChairBrief,
   validBoardRecord,
@@ -29,6 +32,10 @@ function expectOk(label,result){
 
 expectOk("valid Director brief",validateDirectorBriefObject(validDirectorBrief));
 expectOk("valid FAILED Director brief",validateDirectorBriefObject(validFailedDirectorBrief));
+expectOk("valid UNDEFINED Director brief",validateDirectorBriefObject(validUndefinedDirectorBrief));
+expectOk("valid NOT APPLICABLE Director brief",validateDirectorBriefObject(validNotApplicableDirectorBrief));
+assert.deepStrictEqual(DIRECTOR_SIGNALS,["PROCEED","CAUTION","HALT","NOT APPLICABLE","UNDEFINED","FAILED"]);
+for(const signal of DIRECTOR_SIGNALS)assert.equal(isValidDirectorBriefText(JSON.stringify({...validDirectorBrief,signal})),true);
 expectOk("valid Surface Map brief",validateSynthesisBriefObject(validSurfaceBrief,"Decision Surface Map"));
 expectOk("valid Chair brief",validateSynthesisBriefObject(validChairBrief,"Chair Decision"));
 expectOk("valid board Governance Record",validateBoardGovernanceRecord(validBoardRecord));
@@ -55,7 +62,7 @@ const requiredSynthesisLabels={
 };
 assert.deepStrictEqual(SYNTHESIS_VERDICT_FIELDS,requiredSynthesisLabels);
 
-if(GOVERNANCE_RECORD_CONTRACT_VERSION!=="1.0.0") failures.push("unexpected contract version");
+if(GOVERNANCE_RECORD_CONTRACT_VERSION!=="1.1.0") failures.push("unexpected contract version");
 if(DIRECTOR_GOVERNANCE_RECORD_FIELDS.length!==8) failures.push("Director governance field count changed");
 if(DIRECTOR_BRIEF_FIELDS.length!==12) failures.push("Director brief field count changed");
 if(SYNTHESIS_BRIEF_FIELDS.length!==11) failures.push("Synthesis brief field count changed");
@@ -69,5 +76,5 @@ if(failures.length){
 
 console.log("PHDSS Governance Record contract verification passed.");
 console.log("Contract version: "+GOVERNANCE_RECORD_CONTRACT_VERSION);
-console.log("Valid contract shapes: 5 PASS");
+console.log("Valid contract shapes: 7 PASS");
 console.log("Invalid contract cases: "+invalidContractCases.length+" REJECTED");
