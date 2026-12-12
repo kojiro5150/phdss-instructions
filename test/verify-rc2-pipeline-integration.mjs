@@ -11,7 +11,7 @@ import { validDirectorBrief } from "./fixtures/governance-record-contracts.js";
 const loaded={},sources={};
 for(const [key,file] of Object.entries(INSTRUCTION_FILES)){
   // Independent expected routing for the approved E02 instruction commit.
-  const commit=key==="lived"?INSTRUCTION_COMMIT:(key==="surfacemap"||key==="probe")?"4ef27e91546aad3dd52db27e186233011c6f9230":BASELINE_INSTRUCTION_COMMIT;
+  const commit=key==="lived"?INSTRUCTION_COMMIT:(key==="surfacemap"||key==="probe")?"4ef27e91546aad3dd52db27e186233011c6f9230":key==="comparator"?"494152c8aebf0dc361ad5bdb357669110c5cc350":BASELINE_INSTRUCTION_COMMIT;
   loaded[key]="INVENTED INSTRUCTION "+file;
   sources[key]={file,commit,url:"https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+commit+"/"+file};
 }

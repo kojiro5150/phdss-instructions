@@ -16,6 +16,7 @@ const sha=x=>crypto.createHash("sha256").update(Buffer.from(String(x),"utf8")).d
 const lived="94c5851146d849957af9610935a85f674c6ab05d";
 const base="22b662999e01462fc4008446885a38df2cf735ad";
 const synthesisPin="4ef27e91546aad3dd52db27e186233011c6f9230";
+const comparatorPin="494152c8aebf0dc361ad5bdb357669110c5cc350";
 const files={systems:"systems.md",safety:"safety.md",equity:"equity.md",lived:"lived.md",digital:"digital.md",surfacemap:"surfacemap.md",epistemic:"epistemic.md",meta:"meta.md",reality:"reality.md",probe:"probe.md",stress:"stress.md",chair:"chair.md",comparator:"comparator.md"};
 const stageToKey={surface_map:"surfacemap",epistemic_audit:"epistemic",cross_domain_tension_analysis:"meta",reality_anchor:"reality",adversarial_probe:"probe",stress_test:"stress",chair:"chair",comparator:"comparator"};
 const all=["systems","economics","behaviour","policy","equity","lived","digital","ethics","sovereignty","safety","physics","measurement","innovation"];
@@ -23,7 +24,7 @@ const active=["systems","safety","equity","lived","digital"];
 const synthesis=["surface_map","epistemic_audit","cross_domain_tension_analysis","reality_anchor","adversarial_probe","stress_test","chair","comparator"];
 const stageIds=[...active.map(x=>"director:"+x),...synthesis];
 const decision="Should a public health service deploy an AI tool?";
-const commitFor=file=>file==="lived.md"?lived:(file==="surfacemap.md"||file==="probe.md")?synthesisPin:base;
+const commitFor=file=>file==="lived.md"?lived:(file==="surfacemap.md"||file==="probe.md")?synthesisPin:file==="comparator.md"?comparatorPin:base;
 const urlFor=file=>"https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+commitFor(file)+"/"+file;
 const fixtureSource=file=>file==="surfacemap.md"||file==="probe.md"?fs.readFileSync(file,"utf8"):"INSTRUCTION "+file+"\n";
 const sourceLoader=async(commit,file)=>{
@@ -142,6 +143,35 @@ await invalid("same bytes at superseded pins",historical,/source commit attribut
 const historicalProof=await verifyGovernanceBundle({bundle:historical,sourceLoader,expectedDeployment:"rc2-test-build",expectedInstructionSources:{"surfacemap.md":base,"probe.md":base}});
 assert.equal(historicalProof.status,"VALID",JSON.stringify(historicalProof.errors));
 
+// R04: the predecessor rehearsal uses only the superseded Comparator baseline.
+// Independent historical policy is necessary even when source bytes match.
+const priorComparator=mutate(b=>{
+  const record=b.files["stages/comparator.json"];
+  record.instruction_source_commits[0]=base;
+  record.instruction_source_urls[0]="https://cdn.jsdelivr.net/gh/kojiro5150/phdss-instructions@"+base+"/comparator.md";
+  b.files["manifest.json"].instruction_sources.comparator={file:"comparator.md",commit:base,url:record.instruction_source_urls[0]};
+  refreshInventory(b);
+});
+await invalid("superseded Comparator pin with identical bytes",priorComparator,/source commit attribution mismatch/);
+const priorProof=await verifyGovernanceBundle({bundle:priorComparator,sourceLoader,expectedDeployment:"rc2-test-build",expectedInstructionSources:{"comparator.md":base}});
+assert.equal(priorProof.status,"VALID",JSON.stringify(priorProof.errors));
+await invalid("missing Comparator source pin",mutate(b=>{
+  b.files["stages/comparator.json"].instruction_source_commits=[];
+  refreshInventory(b);
+}),/source attribution incomplete/);
+await invalid("substituted Comparator instruction",mutate(b=>{
+  const r=b.files["stages/comparator.json"];
+  r.instruction_files=["chair.md"];r.instruction_runtime_sha256=[sha(fixtureSource("chair.md").trim())];
+  r.instruction_source_commits=[base];r.instruction_source_urls=[urlFor("chair.md")];
+  refreshInventory(b);
+}),/Comparator instruction file missing or substituted/);
+await invalid("missing Comparator manifest source",mutate(b=>{
+  delete b.files["manifest.json"].instruction_sources.comparator;refreshInventory(b);
+}),/loaded source record mismatch/);
+const badOverride=await verifyGovernanceBundle({bundle:priorComparator,sourceLoader,expectedDeployment:"rc2-test-build",expectedInstructionSources:{"comparator.md":lived}});
+assert.equal(badOverride.status,"INVALID");
+assert.match(JSON.stringify(badOverride.errors),/invalid historical Comparator source expectation/);
+
 // R2-4: exercise both actual CLI entry points offline. The preload returns
 // synthetic source bytes at any requested commit; source attribution still
 // must pass independently, and no network or model call is made.
@@ -167,6 +197,12 @@ try{
   fs.writeFileSync(preload,"const bytes="+JSON.stringify(bytes)+";\nglobalThis.fetch=async url=>{const file=String(url).split('/').pop();return {ok:Object.hasOwn(bytes,file),text:async()=>bytes[file]};};\n");
   assert.deepStrictEqual(parseVerificationCliArgs([bundlePath,"--expected-sources",policy],2).expectedInstructionSources,policyMap);
   assert.equal(parseVerificationCliArgs([bundlePath],2).expectedInstructionSources,null);
+  const comparatorPolicy=path.join(cliDir,"comparator-policy.json");
+  fs.writeFileSync(comparatorPolicy,JSON.stringify({"comparator.md":base}));
+  assert.deepStrictEqual(parseVerificationCliArgs([bundlePath,"--expected-sources",comparatorPolicy],2).expectedInstructionSources,{"comparator.md":base});
+  fs.writeFileSync(comparatorPolicy,JSON.stringify({"comparator.md":lived}));
+  assert.throws(()=>parseVerificationCliArgs([bundlePath,"--expected-sources",comparatorPolicy],2),/invalid historical source expectation/);
+
   for(const [script,args,statusKey] of [
     ["scripts/verify-governance-bundle.mjs",[bundlePath,"rc2-test-build"],"status"],
     ["scripts/verify-governance-provenance-v2.mjs",[manifestPath,stageDir,"rc2-test-build"],"run_provenance_status"]

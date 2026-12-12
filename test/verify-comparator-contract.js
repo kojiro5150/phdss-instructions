@@ -56,3 +56,15 @@ console.log("PHDSS Comparator contract verification passed.");
 console.log("Comparator difference-visibility boundary: PASS");
 console.log("Comparator schema migration: PASS");
 console.log("Dual Lens advisory separation: PASS");
+
+// R04: the active pinned instruction is included in Governance, not Advisory.
+assert.match(active,/EPISTEMIC STATUS PRESERVATION/);
+assert.match(active,/Absence of supplied evidence, documentation or verification does not establish real-world absence or non-occurrence/);
+assert.match(active,/not documented/);
+assert.match(active,/did not occur or does not exist/);
+assert.match(active,/Agreement among Directors is not independent verification/);
+assert.match(active,/throughout all narrative and structured output fields/);
+const correctedPrompt=comparatorJsonSystem("DR-SYNTHETIC","",[{label:"Invented Director",output:"Consultation has not been documented."}],"CORE",activeDirectors,"Uncertainty retained.",{comparator:source},0,5,0);
+assert.ok(correctedPrompt.includes(source));
+assert.match(correctedPrompt,/Consultation has not been documented/);
+console.log("R04 Comparator instruction contract: PASS");
