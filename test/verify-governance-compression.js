@@ -13,6 +13,7 @@ import {
   deterministicSynthesisBrief,
   compressSynthesisOutput,
   formatBriefForSynthesis,
+  directorSynthesisInputKind,
 } from "../src/runtime/governance-compression.js";
 import {
   validDirectorBrief,
@@ -408,12 +409,30 @@ await check("D3 neutral colour follows leading signal, not explanatory words",as
 });
 
 await check("Synthesis formatting preserves technical brief shape",async function(){
-  const text=formatBriefForSynthesis(JSON.stringify(validDirectorBrief),"fallback");
+  const text=formatBriefForSynthesis(JSON.stringify(validDirectorBrief),"**Recommendation Signal**: HALT — synthetic source.");
   assert.match(text,/DIRECTOR: Safety, Quality & Harm/);
   assert.match(text,/Signal: HALT \| Confidence: HIGH/);
   assert.match(text,/Critical Risks:/);
   assert.match(text,/Coverage Limit:/);
-  assert.equal(formatBriefForSynthesis("{bad json","fallback"),"fallback");
+  assert.match(formatBriefForSynthesis("{bad json","fallback"),/FULL PROCESSED DIRECTOR SOURCE FOLLOWS[\s\S]*fallback$/);
+});
+
+await check("R03 full-source routing preserves exact source and signal",async function(){
+  const source="**Recommendation Signal**: HALT\n"+("Invented sensitivity detail. ".repeat(100))+"\nFINAL DISTINCTIVE INCENTIVE DETAIL";
+  const brief=JSON.stringify(validDirectorBrief);
+  const fallback=deterministicDirectorBrief("Safety",source,"invented rejection");
+  assert.equal(directorSynthesisInputKind(brief,source),"BRIEF");
+  assert.equal(formatBriefForSynthesis(brief,source).includes("FINAL DISTINCTIVE"),false);
+  for(const value of [fallback,null,"{}",JSON.stringify({...validDirectorBrief,signal:"CAUTION"})]){
+    assert.equal(directorSynthesisInputKind(value,source),"FULL_SOURCE");
+    const input=formatBriefForSynthesis(value,source);
+    assert.ok(input.endsWith(source));
+    assert.match(input,/Signal: HALT \|/);
+  }
+  assert.equal(directorSynthesisInputKind(null,"[Director failed: invented timeout]"),"FAILED_DIRECTOR");
+  assert.match(formatBriefForSynthesis(null,"[Director failed: invented timeout]"),/DIRECTOR EXECUTION FAILED/);
+  assert.equal(directorSynthesisInputKind(brief,""),"SOURCE_UNAVAILABLE");
+  assert.doesNotMatch(formatBriefForSynthesis(brief,""),/Synthetic harm pathway/);
 });
 
 const app=fs.readFileSync("App_FINAL.jsx","utf8");

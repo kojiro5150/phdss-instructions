@@ -234,7 +234,25 @@ export async function compressSynthesisOutput(moduleLabel,fullOutput,runtime) {
   return fallback;
 }
 
+// R03: distinguish a failed Director from a failed or missing compression.
+export function directorSynthesisInputKind(briefJson,fullOutput){
+  const source=String(fullOutput||"");
+  if(!source.trim())return "SOURCE_UNAVAILABLE";
+  const signal=classifyDirectorSignal(source);
+  if(signal==="FAILED")return "FAILED_DIRECTOR";
+  if(!isValidDirectorBriefText(briefJson))return "FULL_SOURCE";
+  const brief=JSON.parse(briefJson);
+  if(brief.signal!==signal||brief.overflow_flags.some(flag=>/^DETERMINISTIC_FALLBACK\b/i.test(flag)))return "FULL_SOURCE";
+  return "BRIEF";
+}
+
 export function formatBriefForSynthesis(briefJson, fallbackFullOutput) {
+  const source=String(fallbackFullOutput||"");
+  const kind=directorSynthesisInputKind(briefJson,source);
+  if(kind==="SOURCE_UNAVAILABLE")return "DIRECTOR SOURCE UNAVAILABLE — synthesis must not substitute a brief for missing source.";
+  if(kind==="FAILED_DIRECTOR")return "Signal: FAILED | Confidence: LOW\nDIRECTOR EXECUTION FAILED:\n"+source;
+  if(kind==="FULL_SOURCE")return "Signal: "+classifyDirectorSignal(source)+" | Confidence: see Director source\nCOMPRESSION UNAVAILABLE OR REJECTED — FULL PROCESSED DIRECTOR SOURCE FOLLOWS (not a compressed brief):\n"+source;
+
   try {
     var b = JSON.parse(briefJson);
     var lines = [
@@ -250,5 +268,5 @@ export function formatBriefForSynthesis(briefJson, fallbackFullOutput) {
     if (b.coverage_limit) lines.push("Coverage Limit: "+b.coverage_limit);
     if (b.overflow_flags&&b.overflow_flags.length) lines.push("⚑ Overflow: "+b.overflow_flags.join("; "));
     return lines.join("\n");
-  } catch(e) { return fallbackFullOutput||briefJson; }
+  } catch(e) { return "Signal: "+classifyDirectorSignal(source)+" | Confidence: see Director source\nCOMPRESSION UNAVAILABLE — FULL PROCESSED DIRECTOR SOURCE FOLLOWS:\n"+source; }
 }

@@ -1407,7 +1407,7 @@ function governanceRecordToMarkdown(record){
   if(record.mostExposedToFailure&&record.mostExposedToFailure.length) out.push("## Most Exposed to Failure\n\n"+record.mostExposedToFailure.map(function(x){return "- "+x;}).join("\n"));
   if(record.nonNegotiableConditions&&record.nonNegotiableConditions.length) out.push("## Non-Negotiable Conditions\n\n"+record.nonNegotiableConditions.map(function(x){return "- "+x;}).join("\n"));
   if(record.governanceImplication) out.push("## Governance Implication\n\n"+record.governanceImplication);
-  if(record.extractionFlags&&record.extractionFlags.some(function(x){return /FALLBACK|COMPRESSION/i.test(x);})) out.push("## Extraction Note\n\nThis board-readable record was reconstructed deterministically from the completed technical analysis after structured extraction failed. Review the Technical Analysis for full context.");
+  if(record.extractionFlags&&record.extractionFlags.some(function(x){return /FALLBACK|COMPRESSION/i.test(x);})) out.push("## Extraction Note\n\nThis board-readable record was reconstructed deterministically from the completed technical analysis after structured extraction failed. Review the Technical Analysis for full context."+(record.headlineLabel==="Recommendation Signal"?" Full processed Director source is selected for the affected synthesis inputs; an input-budget block may prevent dispatch. Check stage status and request provenance.":""));
   return out.join("\n\n");
 }
 
@@ -1451,7 +1451,7 @@ function GovernanceRecord({record}){
       <span style={labelStyle}>Governance Implication</span><div style={{fontWeight:700,fontSize:12,color:"#0F1923"}}>{r.governanceImplication}</div>
     </div>}
     {r.extractionFlags&&r.extractionFlags.some(function(x){return /FALLBACK|COMPRESSION/i.test(x);})&&<div style={{padding:"8px 10px",borderRadius:8,background:"#FFF7ED",border:"1px solid #FED7AA",fontSize:10,color:"#92400E"}}>
-      Structured extraction required deterministic fallback. The Governance Record is source-derived; use Technical Analysis for the complete reasoning record.
+      Structured extraction required deterministic fallback. The Governance Record is source-derived; use Technical Analysis for the complete reasoning record. {r.headlineLabel==="Recommendation Signal"&&"Full processed Director source is selected for affected synthesis inputs, subject to the input-size guard. Check stage status and request provenance."}
     </div>}
   </div>;
 }
@@ -1494,6 +1494,7 @@ function DirectorCard({director,output,loading,expanded,onToggle,confidence,onEx
           <ul>{negativeScope.flags.map(function(flag,i){return <li key={flag.rule_id+"-"+flag.start} style={{marginBottom:7}}><strong>{flag.rule_id}</strong> (line {flag.line}): “{flag.match}” — {flag.review_question}{flag.cross_section_unknown?" Canonical section expresses uncertainty; check cross-section consistency.":""}</li>;})}</ul>
         </details>}
 
+        {!govRecord&&!isFailed&&<div style={{fontSize:10,color:"#92400E",marginBottom:8}}>Structured brief unavailable. Technical source remains visible; synthesis input selection is recorded in request provenance.</div>}
         {govRecord&&govView&&setGovView&&<GovToggle view={govView} setView={setGovView} hasContent={true}/>}
         {(!govRecord||govView==="technical")&&<div style={{fontSize:12,lineHeight:1.8,color:"#334155"}} dangerouslySetInnerHTML={{__html:renderMd(output,director.color)}}/>}
         {govRecord&&govView==="governance"&&govRecord}

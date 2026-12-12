@@ -20,6 +20,7 @@ import { authorityBoundaryPrompt, assessAuthorityBoundary } from "./authority-co
 import { INSTRUCTION_COMMIT } from "./runtime/instruction-loader.js";
 import { compressionEventRef, emitCompressionEvent } from "./runtime/compression-provenance.js";
 import { apiCall, callClaude_synthesis } from "./runtime/anthropic-client.js";
+import { isValidDirectorBriefText } from "./governance-record-contract.js";
 import {
   createGovernanceStageRequest,
   finalizeGovernanceStage,
@@ -33,8 +34,23 @@ import {
   compressSynthesisOutput,
   deterministicSynthesisBrief,
   formatBriefForSynthesis,
+  directorSynthesisInputKind,
   synthesisLayerForModule,
 } from "./runtime/governance-compression.js";
+
+// R03: local conservative request-size guard, not a provider token count.
+// Sonnet 4.6 is documented with a 1M-token context window. Limit initial
+// affected system+user payload to 500k serialized UTF-8 bytes, leaving
+// substantial headroom for the existing 16k output, two continuations,
+// authority repairs, framing and tokenization uncertainty. No new API call.
+// Provider-side token accounting / web tool output remains unverified.
+export const FALLBACK_INPUT_BYTE_LIMIT=500000;
+export function checkFallbackInputBudget(systemPrompt,userPrompt){
+  const bytes=new TextEncoder().encode(JSON.stringify({system:systemPrompt,messages:[{role:"user",content:userPrompt}]})).length;
+  if(bytes>FALLBACK_INPUT_BYTE_LIMIT)throw new Error("R03_INPUT_BUDGET_BLOCKED: full-source request not dispatched ("+bytes+" UTF-8 bytes; local guard "+FALLBACK_INPUT_BYTE_LIMIT+"); no source truncated");
+  return bytes;
+}
+const FULL_SOURCE_CONSUMERS=new Set(["surface_map","epistemic_audit","cross_domain_tension_analysis","reality_anchor","adversarial_probe"]);
 
 export const MANDATORY_SYNTHESIS_STAGES = Object.freeze([
   "surface_map",
@@ -470,7 +486,7 @@ export async function runGovernancePipeline(config,runtime,emit) {
   // runGovernedWithRaw: returns {output, rawOutput} for provenance capture.
   // When callGovernedSynthesisImpl is injected (tests), falls back to wrapping the
   // injected impl with rawOutput=output since the injected impl owns its transforms.
-  var runGovernedWithRaw=runtime.callGovernedSynthesisImpl
+  var dispatchGovernedWithRaw=runtime.callGovernedSynthesisImpl
     ? async function(layer,systemPrompt,userPrompt,autoContinue,useWeb){
         var output=await runtime.callGovernedSynthesisImpl(layer,systemPrompt,userPrompt,autoContinue,useWeb);
         return {output:output,rawOutput:output};
@@ -478,6 +494,17 @@ export async function runGovernancePipeline(config,runtime,emit) {
     : function(layer,systemPrompt,userPrompt,autoContinue,useWeb){
         return callGovernedSynthesisWithRaw(layer,systemPrompt,userPrompt,autoContinue,useWeb,governedRuntime);
       };
+  // Provenance request records are created by callers before this preflight.
+  // A block is finalized as failed with an explicit not-dispatched error.
+  // All five affected consumers share the same check.
+  var fullSourceRequired=false,sourceUnavailable=false;
+  async function runGovernedWithRaw(layer,systemPrompt,userPrompt,autoContinue,useWeb){
+    if(FULL_SOURCE_CONSUMERS.has(layer)){
+      if(sourceUnavailable)throw new Error("R03_SOURCE_UNAVAILABLE: request not dispatched; required Director source missing");
+      if(fullSourceRequired)checkFallbackInputBudget(systemPrompt+authorityBoundaryPrompt(layer),userPrompt);
+    }
+    return dispatchGovernedWithRaw(layer,systemPrompt,userPrompt,autoContinue,useWeb);
+  }
   var repairChair=runtime.repairChairDecisionBoundaryImpl||function(text,systemPrompt,userPrompt){
     return repairChairDecisionBoundary(text,systemPrompt,userPrompt,governedRuntime);
   };
@@ -637,13 +664,23 @@ export async function runGovernancePipeline(config,runtime,emit) {
         results_seq.push(Object.assign({},dirI,{output:cOut}));
         try {
           var brief=await compressDirector(dirI.label,cOut,Object.assign({},compressionRuntime,{stageId:dirId}));
+          if(!isValidDirectorBriefText(brief))throw new Error("Director Governance Brief missing or invalid");
           state.dirBriefs[dirId]=brief;
           emit("director-brief",{id:dirId,brief:brief});
         } catch(compErr) {
-          var fallback=deterministicDirector(dirI.label,cOut,compErr.message||String(compErr));
-          await emitCompressionEvent(compressionRuntime,{event_id:"compression:director:"+dirId+":outer_fallback",parent_stage_id:"director:"+dirId,compression_kind:"director",mode:"deterministic",attempt_index:0,status:"fallback",selected:true,source_output:cOut,final_response:fallback,error:compErr.message||String(compErr),captured_at:runtimeNow(runtime)});
-          state.dirBriefs[dirId]=fallback;
-          emit("director-brief",{id:dirId,brief:fallback});
+          try {
+            var fallback=deterministicDirector(dirI.label,cOut,compErr.message||String(compErr));
+            if(!isValidDirectorBriefText(fallback))throw new Error("invalid deterministic outer fallback");
+            await emitCompressionEvent(compressionRuntime,{event_id:"compression:director:"+dirId+":outer_fallback",parent_stage_id:"director:"+dirId,compression_kind:"director",mode:"deterministic",attempt_index:0,status:"fallback",selected:true,source_output:cOut,final_response:fallback,error:compErr.message||String(compErr),captured_at:runtimeNow(runtime)});
+            state.dirBriefs[dirId]=fallback;
+            emit("director-brief",{id:dirId,brief:fallback});
+          } catch(fallbackErr){
+            // The Director succeeded. Do not overwrite its stage or invent a
+            // selected compression event. Export verification may be incomplete.
+            state.dirBriefs[dirId]=null;
+            state.stageErrors.push(dirI.label+" compression unavailable: "+errorText(fallbackErr));
+            emit("director-brief",{id:dirId,brief:null});
+          }
         }
       } catch(dirErr) {
         var errMsg="[Director failed: "+dirErr.message+"]";
@@ -661,7 +698,10 @@ export async function runGovernancePipeline(config,runtime,emit) {
 
     var briefSummary=state.results.map(function(d){
       var brief=state.dirBriefs[d.id];
-      return brief?"### "+d.label+"\n"+formatBriefForSynthesis(brief,d.output):"### "+d.label+"\n"+d.output;
+      var inputKind=directorSynthesisInputKind(brief,d.output);
+      if(inputKind==="FULL_SOURCE")fullSourceRequired=true;
+      if(inputKind==="SOURCE_UNAVAILABLE")sourceUnavailable=true;
+      return "### "+d.label+"\n"+formatBriefForSynthesis(brief,d.output);
     }).join("\n\n");
 
     // L-18: one tally per run, shared by every stage told the dominant signal or counts.
@@ -701,7 +741,7 @@ export async function runGovernancePipeline(config,runtime,emit) {
       var confLabel=confMatch?"\nDirector self-rated confidence: "+confMatch[1]:"";
       var fragMatch=r.output.match(/A\)\s*Fragility signals identified:([^\n]+(?:\n[^\n*#]{0,200})*)/i);
       var fragLabel=fragMatch?"\nFragility: "+fragMatch[1].substring(0,300).replace(/\n/g," "):"";
-      return brief?"### "+r.label+"\n"+formatBriefForSynthesis(brief,r.output)+confLabel+fragLabel:"### "+r.label+"\n"+r.output.substring(0,1500)+confLabel+fragLabel;
+      return "### "+r.label+"\n"+formatBriefForSynthesis(brief,r.output)+confLabel+fragLabel;
     }).join("\n\n");
     try {
       stageEmitter(emit,"epistemic_audit",true);
