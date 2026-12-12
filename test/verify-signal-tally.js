@@ -229,8 +229,72 @@ await check("Surface Map and Probe agree when no signal is parsed",async functio
   assert.match(run.prompts.adversarial_probe.system,/HIGHEST VALID SIGNAL SET: NONE/);
 });
 
+await check("E06 actual dashboard measurement and export presentation contract",async function(){
+  const app=fs.readFileSync("App_FINAL.jsx","utf8");
+  const start=app.indexOf("function governanceMeasurements("),end=app.indexOf("function exportFullDashboard(",start);
+  assert.ok(start>=0&&end>start);
+  const {measure,present}=Function("dominantSignalFromCounts",app.slice(start,end)+"\nreturn {measure:governanceMeasurements,present:governanceMeasurementPresentation};")(dominantSignalFromCounts);
+  const fill=(n,s)=>Array(n).fill(s);
+  const calc=(states,meta="META",chair="Chair",ep="ADEQUATE")=>measure(states.map(signal=>({signal})),meta,chair,ep);
+  for(const [states,level,coverage] of [
+    [fill(13,"PROCEED"),"HIGH",100],
+    [[...fill(11,"PROCEED"),...fill(2,"UNDEFINED")],"HIGH",1100/13],
+    [[...fill(10,"PROCEED"),...fill(3,"UNDEFINED")],"MEDIUM",1000/13],
+    [[...fill(9,"PROCEED"),...fill(4,"NOT APPLICABLE")],"HIGH",100],
+    [[...fill(9,"PROCEED"),...fill(4,"UNDEFINED")],"MEDIUM",900/13],
+    [["PROCEED",...fill(12,"UNDEFINED")],"MEDIUM",100/13],
+    [fill(13,"UNDEFINED"),"NOT ASSESSABLE",0],
+    [fill(13,"NOT APPLICABLE"),"NOT ASSESSABLE",null],
+    [fill(13,"FAILED"),"NOT ASSESSABLE",0],
+    [fill(13,"PENDING"),"NOT ASSESSABLE",0],
+    [[],"NOT ASSESSABLE",null],
+    [[...fill(5,"PROCEED"),...fill(5,"HALT"),...fill(3,"NOT APPLICABLE")],"HIGH",100]
+  ]){
+    const m=calc(states);
+    assert.equal(m.governanceLevel,level,states.join(","));
+    assert.equal(m.directionalCoverage,coverage);
+    assert.equal(m.aggregateSignal,dominantSignalFromCounts(m.proceedCount,m.cautionCount,m.haltCount));
+    assert.equal(m.executionCompleteness,states.length?states.filter(s=>s!=="PENDING"&&s!=="FAILED").length*100/states.length:null);
+  }
+  assert.equal(calc([...fill(5,"PROCEED"),...fill(5,"HALT")]).aggregateSignal,"MIXED");
+  assert.equal(calc([], "", "").stageCount,0);
+  assert.equal(calc(["PROCEED"],"","").stageCount,1);
+  assert.equal(calc(["PROCEED"],"META","").stageCount,2);
+  assert.equal(calc(["PROCEED"],"META","Chair").stageCount,3);
+  for(const n of [0,1,2,3]){
+    const m=calc(n?["PROCEED"]:[],n>=2?"META":"",n>=3?"Chair":"");
+    assert.equal(m.stageCompleteness,n*100/3);
+  }
+  assert.equal(calc(["PROCEED"],"","").governanceLevel,"LOW");
+  assert.equal(calc(["PROCEED"],"META","").governanceLevel,"MEDIUM");
+  assert.equal(calc(["PROCEED"],"","Chair").governanceLevel,"MEDIUM");
+  for(const ep of ["WEAK","COMPROMISED"])assert.equal(calc(fill(13,"PROCEED"),"META","Chair",ep).governanceLevel,"MEDIUM");
+  const near=present(calc([...fill(10,"PROCEED"),...fill(3,"UNDEFINED")]));
+  assert.match(near.directional,/76\.92%/);
+  const na=present(calc(fill(13,"NOT APPLICABLE")));
+  assert.equal(na.level,"NOT ASSESSABLE");
+  assert.equal(na.color,"#64748B");
+  assert.equal(na.background,"#F1F5F9");
+  assert.match(na.directional,/N\/A \(0\/0 applicable; 13 active; 13 NOT APPLICABLE\)/);
+  assert.match(na.badgeText,/Governance heuristic: NOT ASSESSABLE/);
+  assert.match(na.qualification,/Unvalidated/);
+  // Actual export and JSX bind the same formatter. Capture actual export text.
+  const exportEnd=app.indexOf("// --- CONSTANTS",end);
+  const exportFn=Function("governanceMeasurementPresentation","govHeader","exportAsText","DIRECTORS",app.slice(end,exportEnd)+"\nreturn exportFullDashboard;")(present,()=>"",(_,s)=>{exportText=s;},Array(13).fill({}));
+  let exportText="";
+  const model={...calc(fill(13,"NOT APPLICABLE")),analysisMode:"FULL",fragScore:"-",signals:[],conflicts:[],assumptions:[],conditions:[],aiIntegrityScore:null};
+  exportFn(model,"","","","",null,{run:false,reason:"test"});
+  for(const field of ["execution","directional","stage","aggregate","level","qualification"])assert.ok(exportText.includes(na[field]),field);
+  const ui=app.slice(app.indexOf("function TransparencyDashboard("));
+  for(const field of ["execution","directional","stage","aggregate","badgeText","qualification"])assert.ok(ui.includes("measurement."+field),field);
+  // Stress is absent from the actual calculation call and helper signature.
+  assert.match(app,/governanceMeasurements\(signals,metaText,chairText,epistemicScore\)/);
+  assert.doesNotMatch(app.slice(start,end),/stressText|stressOut/);
+});
+
 if(failures.length){
   failures.forEach(function(f){console.error("FAIL "+f);});
   process.exit(1);
 }
 console.log("L-18 shared signal tally: PASS");
+

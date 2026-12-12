@@ -59,6 +59,7 @@ import {
 } from "./src/runtime/anthropic-client.js";
 import { buildCoverageNote } from "./src/coverage.js";
 import { classifyDirectorSignal } from "./src/signal-tally.js";
+import { dominantSignalFromCounts } from "./src/signal-tally.js";
 import {
   chairDialogueSystem,
   directorBriefSystem,
@@ -231,10 +232,47 @@ function exportPanel(role, content, decisionId, decision, decisionSignal, orgCon
 }
 
 
+// RC2-E06: presence and applicable directional coverage are separate heuristics.
+function governanceMeasurements(signals, metaText, chairText, epistemicScore) {
+  var activeDirectorCount=signals.length;
+  var covered=signals.filter(s=>s.signal!=="PENDING"&&s.signal!=="FAILED").length;
+  var failedCount=signals.filter(s=>s.signal==="FAILED").length;
+  var notApplicableCount=signals.filter(s=>s.signal==="NOT APPLICABLE").length;
+  var proceedCount=signals.filter(s=>s.signal==="PROCEED").length;
+  var cautionCount=signals.filter(s=>s.signal==="CAUTION").length;
+  var haltCount=signals.filter(s=>s.signal==="HALT").length;
+  var validSignalCount=proceedCount+cautionCount+haltCount;
+  var applicableDirectorCount=activeDirectorCount-notApplicableCount;
+  var executionCompleteness=activeDirectorCount?covered*100/activeDirectorCount:null;
+  var directionalCoverage=applicableDirectorCount?validSignalCount*100/applicableDirectorCount:null;
+  var aggregateSignal=dominantSignalFromCounts(proceedCount,cautionCount,haltCount);
+  var stageCount=Number(covered>0)+Number(Boolean(metaText))+Number(Boolean(chairText));
+  var stageCompleteness=stageCount*100/3;
+  var epistemicHealthGate=epistemicScore==="WEAK"||epistemicScore==="COMPROMISED";
+  var governanceLevel=aggregateSignal==="UNKNOWN"?"NOT ASSESSABLE":
+    (!epistemicHealthGate&&executionCompleteness!==null&&directionalCoverage!==null&&executionCompleteness>=77&&directionalCoverage>=77&&stageCompleteness>=75)?"HIGH":stageCompleteness>=50?"MEDIUM":"LOW";
+  return {covered,failedCount,notApplicableCount,proceedCount,cautionCount,haltCount,validSignalCount,applicableDirectorCount,activeDirectorCount,executionCompleteness,directionalCoverage,aggregateSignal,stageCount,stageCompleteness,governanceLevel};
+}
+function governanceMeasurementPresentation(d) {
+  var pct=v=>v===null?"N/A":v.toFixed(2)+"%";
+  return {
+    execution:pct(d.executionCompleteness)+" ("+d.covered+"/"+d.activeDirectorCount+" completed)",
+    directional:pct(d.directionalCoverage)+" ("+d.validSignalCount+"/"+d.applicableDirectorCount+" applicable; "+d.activeDirectorCount+" active; "+d.notApplicableCount+" NOT APPLICABLE)",
+    stage:pct(d.stageCompleteness)+" ("+d.stageCount+"/3 present)",
+    aggregate:d.aggregateSignal,
+    level:d.governanceLevel,
+    badgeText:"Governance heuristic: "+d.governanceLevel,
+    qualification:"Unvalidated output-presence and signal-coverage heuristic; not verified governance assurance.",
+    color:d.governanceLevel==="HIGH"?"#059669":d.governanceLevel==="MEDIUM"?"#D97706":d.governanceLevel==="NOT ASSESSABLE"?"#64748B":"#DC2626",
+    background:d.governanceLevel==="HIGH"?"#D1FAE5":d.governanceLevel==="MEDIUM"?"#FEF3C7":d.governanceLevel==="NOT ASSESSABLE"?"#F1F5F9":"#FEE2E2"
+  };
+}
+
 function exportFullDashboard(d, decision, decisionId, decisionSignal, orgContext, comparator, stressTestResult) {
   var hdr = govHeader(decisionId,"TRANSPARENCY DASHBOARD - FULL EXPORT",decision,decisionSignal,orgContext);
   var stressRan = stressTestResult ? stressTestResult.run : d.stress_test_ran;
   var stressReason = stressTestResult ? stressTestResult.reason : d.stress_test_reason;
+  var measurement=governanceMeasurementPresentation(d);
   var rows = [
     "GOVERNANCE SCORECARD","--------------------",
     "  Analysis Mode:          "+d.analysisMode,
@@ -244,9 +282,12 @@ function exportFullDashboard(d, decision, decisionId, decisionSignal, orgContext
     "  Stress Test:            "+(stressRan?"TRIGGERED — "+(stressReason||"triggered"):"SKIPPED — "+(stressReason||"threshold not met")),
     "  Coverage Ratio:         "+d.coverageRatio,
     "  Coverage Note:          "+d.coverageNote,
-    "  Governance Level:       "+d.governanceLevel,
-    "  Active Dir. Fidelity:   "+d.coverageScore+"%  ("+d.covered+"/"+d.activeDirectorCount+" active domains completed)",
-    "  Traceability Score:     "+d.traceabilityScore+"%",
+    "  Governance Level (heuristic): "+measurement.level,
+    "  Execution Completeness: "+measurement.execution,
+    "  Applicable Directional Signal Coverage: "+measurement.directional,
+    "  Aggregate Signal: "+measurement.aggregate,
+    "  Stage Completeness: "+measurement.stage,
+    "  Measurement qualification: "+measurement.qualification,
     // m3 FIX: Fragility score context label — adds parenthetical indicating
     // whether score applies to the decision trajectory under analysis.
     "  Fragility Score:        "+(d.fragScore!=="-"?d.fragScore+"/10 (applies to decision trajectory under analysis)":stressRan?"Not extracted from Stress Test output":"N/A (Stress Test not run)"),
@@ -335,12 +376,7 @@ function parseDashboard(decision, dirOutputs, meta, stress, chair, dialogueHisto
   });
 
 
-  var covered=signals.filter(function(s){return s.signal!=="PENDING"&&s.signal!=="FAILED";}).length;
-  var failedCount=signals.filter(function(s){return s.signal==="FAILED";}).length;
-  var coverageScore=Math.round((covered/active.length)*100);
-  var proceedCount=signals.filter(function(s){return s.signal==="PROCEED";}).length;
-  var cautionCount=signals.filter(function(s){return s.signal==="CAUTION";}).length;
-  var haltCount=signals.filter(function(s){return s.signal==="HALT";}).length;
+  // E06 measurements calculated once after epistemic extraction.
 
 
   var metaText=meta||"", stressText=stress||"", chairText=chair||"", epistemicText=epistemic||"", probeText=probe||"";
@@ -763,7 +799,7 @@ function parseDashboard(decision, dirOutputs, meta, stress, chair, dialogueHisto
   var acceptedRisk=extractSection(chairText,"Accepted Residual Risk");
   var conflictCount=conflicts.filter(function(c){return c.length>10;}).length;
   var assumptionCount=assumptions.filter(function(a){return a.length>10;}).length;
-  var traceabilityScore=Math.round(((covered>0?25:0)+(metaText?25:0)+(stressText?25:0)+(chairText?25:0)));
+
   // Extract epistemic score from the Health Score line specifically, not body text.
   // findSignal scans whole text and hits "STRONG" in body text (e.g. "STRONG evidence")
   // before reaching the actual "**Epistemic Health Score**: ADEQUATE" line.
@@ -774,11 +810,7 @@ function parseDashboard(decision, dirOutputs, meta, stress, chair, dialogueHisto
     if(m2) return m2[1].toUpperCase();
     return findSignal(epistemicText,["STRONG","ADEQUATE","COMPROMISED","WEAK"]);
   })();
-  // Governance Level: completion gates (traceability + coverage) are necessary
-  // but not sufficient. WEAK or COMPROMISED epistemic health caps at MEDIUM
-  // because analytical rigour cannot be inferred from completion alone.
-  var epistemicHealthGate = epistemicScore==="WEAK"||epistemicScore==="COMPROMISED";
-  var governanceLevel=(!epistemicHealthGate&&traceabilityScore>=75&&coverageScore>=77)?"HIGH":traceabilityScore>=50?"MEDIUM":"LOW";
+  var measurements=governanceMeasurements(signals,metaText,chairText,epistemicScore);
   // PA-27 / L-29: presentation must not truncate parser-returned items.
   // Render all five dashboard lists in source order; no content-based filtering here.
   var overconfidenceFlags=buildDashboardFindings(epistemicText,"Overconfidence Flags");
@@ -813,7 +845,7 @@ function parseDashboard(decision, dirOutputs, meta, stress, chair, dialogueHisto
   var coverageNote = buildCoverageNote(analysisMode||"FULL", active, DIRECTORS);
   var coverageRatio = active.length+"/"+DIRECTORS.length;
   return {
-    signals, covered, failedCount, coverageScore, proceedCount, cautionCount, haltCount,
+    signals, ...measurements,
     conflicts, assumptions, gaps, tensions, integrationSignal,
     allFragility,
     fragScore: fragScore !== null ? fragScore : "-",
@@ -821,7 +853,7 @@ function parseDashboard(decision, dirOutputs, meta, stress, chair, dialogueHisto
     // Three-state fragility: 'scored' | 'ran-no-score' | 'not-run'
     // resolved downstream using stressTestResult.run — see TransparencyDashboard and exportFullDashboard
     decisionBriefStatus, decisionBriefClause, isPartialEvidenceBrief, conditions, tradeoffs, keyDiscovery, acceptedRisk,
-    conflictCount, assumptionCount, traceabilityScore, governanceLevel,
+    conflictCount, assumptionCount,
     totalLoadedDocs, webSearch,
     epistemicScore, overconfidenceFlags, biasSignals, epistemicGaps, dirConfidence,
     probeVerdict, boardMissed, absentPerspectives, aiIntegrityScore,
@@ -990,8 +1022,9 @@ function TransparencyDashboard({decision,dirOutputs,meta,stress,chair,epistemic,
   d.synthesisStageStatus=stageStatuses||{};
   d.failedSynthesisStages=failedSynthesisStages||[];
   d.failedMandatorySynthesisStages=failedMandatorySynthesisStages||[];
-  var govColor=d.governanceLevel==="HIGH"?"#059669":d.governanceLevel==="MEDIUM"?"#D97706":"#DC2626";
-  var govBg=d.governanceLevel==="HIGH"?"#D1FAE5":d.governanceLevel==="MEDIUM"?"#FEF3C7":"#FEE2E2";
+  var measurement=governanceMeasurementPresentation(d);
+  var govColor=measurement.color;
+  var govBg=measurement.background;
   var fragNum=parseInt(d.fragScore)||0;
   var fragColor=fragNum>=7?"#DC2626":fragNum>=4?"#D97706":"#059669";
   var isPartial=d.analysisMode!=="FULL";
@@ -1054,7 +1087,7 @@ function TransparencyDashboard({decision,dirOutputs,meta,stress,chair,epistemic,
         <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
           <ModeBadge mode={d.analysisMode}/>
           <span style={{fontSize:11,padding:"4px 10px",borderRadius:20,background:"#F1F5F9",color:"#475569",fontWeight:600,border:"1px solid #E2E8F0"}}>{d.coverageRatio} directors</span>
-          <span style={{fontSize:11,padding:"4px 12px",borderRadius:20,background:govBg,color:govColor,fontWeight:700,border:"1px solid "+govColor+"33"}}>{d.governanceLevel} GOVERNANCE</span>
+          <span style={{fontSize:11,padding:"4px 12px",borderRadius:20,background:govBg,color:govColor,fontWeight:700,border:"1px solid "+govColor+"33"}}>{measurement.badgeText}</span>
           {(done||Object.keys(dirOutputs||{}).length>0)&&<button onClick={function(){exportFullDashboard(d,decision,decisionId,decisionSignal,orgContext,comparator,stressTestResult);}} style={{padding:"7px 16px",borderRadius:8,border:"none",background:"linear-gradient(135deg,#0EA5E9,#0369A1)",color:"#FFFFFF",fontSize:11,fontWeight:700,cursor:"pointer"}}>Export .md</button>}
         </div>
       </div>
@@ -1145,7 +1178,10 @@ function TransparencyDashboard({decision,dirOutputs,meta,stress,chair,epistemic,
       <div style={{background:"#FFFFFF",border:"1px solid #E2E8F0",borderRadius:14,padding:"18px 20px",marginBottom:14,boxShadow:"0 1px 4px rgba(0,0,0,0.04)"}}>
         <SectionHead title="Governance Scorecard" color="#0F172A"/>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:0}}>
-          <ExpandRow label={"Active dir. fidelity ("+d.analysisMode+")"} count={d.covered+"/"+d.activeDirectorCount+" invoked directors"+(d.failedCount?" ("+d.failedCount+" failed)":"")} color={d.coverageScore===100?"#059669":d.coverageScore>=77?"#D97706":"#DC2626"} items={d.signals.filter(function(s){return s.signal==="PENDING"||s.signal==="FAILED";}).map(function(s){return s.label+(s.signal==="FAILED"?" — API FAILED":" — pending");})} bg="#F0FDF4" border="#BBF7D0" textColor="#065F46"/>
+          <ExpandRow label="Execution completeness" count={measurement.execution} color="#475569" items={d.signals.map(s=>s.label+": "+s.signal)} bg="#F8FAFC" border="#E2E8F0" textColor="#334155"/>
+          <ExpandRow label="Applicable directional signal coverage" count={measurement.directional} color="#475569" items={d.signals.map(s=>s.label+": "+s.signal)} bg="#F8FAFC" border="#E2E8F0" textColor="#334155"/>
+          <ExpandRow label="Stage Completeness" count={measurement.stage} color="#475569" items={["Completed Director output, META and Chair only; Stress Test excluded.",measurement.qualification]} bg="#F8FAFC" border="#E2E8F0" textColor="#334155"/>
+          <ExpandRow label="Aggregate signal" count={measurement.aggregate} color="#475569" items={[measurement.qualification]} bg="#F8FAFC" border="#E2E8F0" textColor="#334155"/>
           <ExpandRow label="Signal balance" count={d.proceedCount+"P / "+d.cautionCount+"C / "+d.haltCount+" HALT"+(d.failedCount?" / "+d.failedCount+" ERR":"")} color={d.haltCount>3?"#DC2626":d.haltCount>0?"#D97706":"#059669"} items={d.signals.filter(function(s){return s.signal!=="PENDING"&&s.signal!=="FAILED";}).map(function(s){return s.label+": "+s.signal;})} bg="#F8FAFC" border="#E2E8F0" textColor="#334155"/>
           <ExpandRow label="Integration coherence" count={d.integrationSignal||"-"} color={d.integrationSignal==="HIGH"?"#059669":d.integrationSignal==="MEDIUM"?"#D97706":d.integrationSignal==="LOW"?"#DC2626":"#94A3B8"} items={(d.integrationRationale?["Rationale: "+d.integrationRationale]:[]).concat(d.tensions)} bg="#FFF7ED" border="#FED7AA" textColor="#92400E"/>
           <ExpandRow label="Epistemic health" count={d.epistemicScore||"-"} color={d.epistemicScore==="STRONG"?"#059669":d.epistemicScore==="ADEQUATE"?"#D97706":(d.epistemicScore==="WEAK"||d.epistemicScore==="COMPROMISED")?"#DC2626":"#94A3B8"} items={d.overconfidenceFlags} showCollapsedItemCount bg="#FFF5F5" border="#FECACA" textColor="#7F1D1D"/>
@@ -1213,8 +1249,8 @@ function TransparencyDashboard({decision,dirOutputs,meta,stress,chair,epistemic,
 
       {/* ── 6. DIRECTOR SIGNALS ──────────────────────────────────────────── */}
       <div style={{background:"#FFFFFF",border:"1px solid #E2E8F0",borderRadius:14,padding:"18px 20px",marginBottom:14,boxShadow:"0 1px 4px rgba(0,0,0,0.04)"}}>
-        <SectionHead title={"Director Signals ("+d.covered+"/"+d.activeDirectorCount+" active)"} color="#0369A1"/>
-        {!d.covered?<PendingNote stage="Directors" running={running} notStarted={!running&&!done}/>:
+        <SectionHead title={"Director Signals ("+d.covered+"/"+d.activeDirectorCount+" completed)"} color="#0369A1"/>
+        {!d.signals.some(s=>s.signal!=="PENDING")?<PendingNote stage="Directors" running={running} notStarted={!running&&!done}/>:
           <div>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:d.omittedDirectors&&d.omittedDirectors.length?10:0}}>
               {d.signals.map(function(s){

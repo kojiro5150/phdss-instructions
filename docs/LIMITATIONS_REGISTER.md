@@ -715,3 +715,8 @@ Outstanding verification and update triggers before Gate A exit:
 - **UI disclosure:** Verify that the transfer-facing limitations are intelligible and accessible in the actual UI; this register alone does not establish UI disclosure.
 
 **Protocol Authority review questions:** Are L-01–L-29 accurately characterised? Are there documented, evidenced omissions? Which open items are transfer blockers versus accepted limitations? Do not mark the register or Gate A exit COMPLETE before these questions are disposed of.
+
+
+## L-33 — Governance measurement and presentation integrity (E06 engineering draft)
+
+**12 December 2026 — F-1/E06:** PA explicitly authorised the revised governance heuristic under Decision 7 condition 8. E06 separates completed non-failed execution from valid directional coverage (explicit NOT APPLICABLE excluded from applicable denominator); both unrounded >=77% for HIGH. UNKNOWN yields neutral NOT ASSESSABLE; zero denominator N/A. Stage Completeness equally weights completed Director analysis, META and Chair, excludes Stress Test. Historical Active Dir. Fidelity and Traceability Score exports and `test/fixtures/dashboard-states.js` are retained unchanged and predate E06; not directly comparable to revised metrics. HIGH requires META and Chair; Director plus Stress only now LOW absent UNKNOWN. No validated assurance claim. Dashboard/export share presentation. **OPEN pending independent exact-head review, integrated register reconciliation and eligible candidate browser verification/Criterion 7.** D03 separately registers L-33; preserve and reconcile both entries only under integration authority.
