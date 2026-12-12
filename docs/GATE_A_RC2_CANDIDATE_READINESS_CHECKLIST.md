@@ -1,4 +1,4 @@
-Successor readiness checklist after PA mandate v1.1; successor freeze and validation authority pending. Organised around the seven unchanged Gate A criteria, with 15 checks. Predecessor evidence is historical; successor checks remain pending.
+Successor readiness checklist after PA-approved engineering closure (Option 1, 95% confidence) on 12 December 2026; documentary review/merge, successor freeze and validation authority pending. Organised around the seven unchanged Gate A criteria, with 15 checks. Predecessor evidence is historical; successor checks remain pending.
 
 ## **RC2 readiness**
 
@@ -6,9 +6,9 @@ Successor readiness checklist after PA mandate v1.1; successor freeze and valida
 
 **Criterion 1 — Clean, versioned, tagged release build**
 
-- [ ] 1. Complete closure documentation; reconcile D7–D16 in the consolidated PA decision record (D15 unchanged), reconcile time consumed to the 50-hour ceiling (nine consumed at mandate authorisation; reconcile actuals) and return to PA before exceeding it, resolve pre-freeze prerequisites and confirm the successor protocol revision before use (D14).
+- [ ] 1. Complete closure documentation; reconcile D7–D16 in the consolidated PA decision record (D15 unchanged), record 11 personal hours consumed of the 50-hour ceiling, 39 remaining at closure; reconcile further actual consumption and return to PA before exceeding it. Obtain documentary review/merge authority and confirm successor protocol revision (D14). Independent Public Health Executive nomination remains pending; confirm eligibility, availability and willingness privately (role-only record) before successor freeze.
 
-- [ ] 2. Obtain separate candidate freeze/tag approval (D8); identify independently reviewed successor tree after bounded correction, separately authorise merge commit, verify immutable pin ancestry before and after merge, protect successor tag before separately authorised creation, verify exact tag, clean checkout and build identity.
+- [ ] 2. Obtain separate candidate freeze/tag approval (D8); record completed engineering merge at `21c43083df5cd82e0d65dc960e8edf8f006badfa`, accepted tree `ae7e3dc8d03d3a3deea1b8bf7370a3072b7f105f`, verified four-pin ancestry and merged-main CI PASS; verify all non-documentary blobs unchanged after final documentary merge. Protect proposed successor annotated tag `rc2-gate-a.1` against updates/deletion before separately authorised creation; preserve original tag; verify exact successor tag, clean checkout and build identity.
 
 **Criterion 2 — Tagged validation**
 
@@ -26,7 +26,7 @@ Successor readiness checklist after PA mandate v1.1; successor freeze and valida
 
 - [ ] 7. Reconfirm the already registered, unused fully synthetic fixture and exact hash (D9); preserve registration and retain eligibility checks.
 
-- [ ] 8. Confirm PA operator/assessor and named independent Public Health Executive for Criterion 7 (D11); complete offline procedural walkthrough without live model calls (D12); obtain separate first-run authority.
+- [ ] 8. Reconfirm PA operator/assessor; confirm independent Public Health Executive for Criterion 7 (D11) before successor freeze (nomination pending as at 12 December 2026); retain role-only record and private confirmation of eligibility, availability and willingness; reconfirm before live execution; complete offline procedural walkthrough without live model calls (D12); obtain separate first-run authority.
 
 **Criterion 5 — Deployment provenance and instruction pins**
 
@@ -51,3 +51,5 @@ Successor readiness checklist after PA mandate v1.1; successor freeze and valida
 - [ ] 15. Record seven separate PA determinations and explicit Gate A outcome.
 
 Prospective working checklist. Completion of a checkbox is not itself acceptance evidence. All checks pending. D10 supersedes EC01–EC08; D15 requires clean lockfile-pinned validation at the tag.
+
+Engineering closure does not complete any successor validation checkbox. No automatic remediation if a defect emerges; return to PA under Decision 7. No live execution or successor tagging authorised.
