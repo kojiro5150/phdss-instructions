@@ -103,6 +103,7 @@ await check("R02 round 2: article-bearing qualification and mixed claims",async 
   const weak="The estimated efficiency gain is unverified. Participation is undocumented.";
   for(const statement of [
     "The committee should not treat the projected efficiency gain as an established operational finding.",
+    "The committee should not treat the projected $125,000 efficiency gain as an established operational finding.",
     "The estimated efficiency gain should not be treated as an established finding.",
     "The committee must not regard the estimate as a verified finding.",
     "The committee should not describe the estimate as the independently verified result.",
@@ -111,6 +112,8 @@ await check("R02 round 2: article-bearing qualification and mixed claims",async 
   for(const statement of [
     "The committee treats the projected efficiency gain as an established finding.",
     "The efficiency gain is an established finding.",
+    "The projected $125,000 efficiency gain is an established operational finding.",
+    "The committee should not treat the projected $125,000 efficiency gain as an established operational finding, but participation is confirmed.",
     "The committee should not treat the gain as an established finding, but participation is confirmed.",
     "The committee should not treat the gain as an established finding and regards participation as verified.",
     "The gain should not be treated as an established finding. Participation is verified."

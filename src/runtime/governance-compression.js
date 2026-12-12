@@ -43,6 +43,8 @@ function clausePrefix(text,index){
 // Permit a bounded article/modifier sequence in a negated complement, not
 // arbitrary intervening text or a later independent proposition.
 function qualifiedStrong(prefix){
+  // A thousands separator within a numeral is not a clause boundary.
+  prefix=prefix.replace(/(\d),(?=\d{3}(?:\D|$))/g,"$1");
   return /\b(?:not(?:\s+(?:yet|been|independently)){0,3}|never|(?:cannot|can't|could not|may not|might not|must|should|would|could|may|might|will need to|needs? to|has to|have to|is to|remains? to)\s+(?:yet\s+)?be|not\s+be|not\s+been)\s*$/i.test(prefix)
     || /\b(?:should not|must not|cannot|do not|does not)\s+(?:treat|regard|describe|characterise|characterize|present|classify)\b(?:(?!\b(?:as|and|or)\b)[^,;.!?\n]){1,120}\bas\s+(?:(?:a|an|the)\s+)?(?:(?:independently|fully|conclusively|definitively|empirically|formally|already|well)\s+){0,2}$/i.test(prefix)
     || /\b(?:should not|must not|cannot)\s+be\s+(?:treated|regarded|described|characterised|characterized|presented|classified)\s+as\s+(?:(?:a|an|the)\s+)?(?:(?:independently|fully|conclusively|definitively|empirically|formally|already|well)\s+){0,2}$/i.test(prefix)
