@@ -13,7 +13,14 @@ function isSectionHeading(line) {
   const t=title(line);
   return SECTION_NAMES.has(t)&&/^\s*(?:#{1,6}\s|\*\*)/.test(line);
 }
-function section(text,label,strictBoldBoundary=false) {
+const META_ITEM_PREFIX={"cross-domain conflicts":"Conflict","hidden assumptions":"Assumption","reasoning gaps":"Gap","unresolved tensions":"Tension"};
+function namedMetaNumber(line,label){
+  const prefix=META_ITEM_PREFIX[String(label||"").toLowerCase()];
+  const match=prefix&&line.match(new RegExp("^\\s*\\*\\*\\s*"+prefix+"\\s+(\\d+)\\s*(?:[—–:.)-]\\s*|\\*\\*)","i"));
+  return match?Number(match[1]):null;
+}
+function namedMetaItem(line,label){return namedMetaNumber(line,label)!==null;}
+function section(text,label,strictBoldBoundary=false,diagnostics=null) {
   const lines=clean(text).split("\n");
   let start=-1,headingLevel=0;
   for(let i=0;i<lines.length;i++){
@@ -25,6 +32,7 @@ function section(text,label,strictBoldBoundary=false) {
     }
   }
   if(start<0)return "";
+  if(diagnostics)diagnostics.found=true;
   const body=[];
   for(let i=start;i<lines.length;i++){
     const h=lines[i].match(/^\s*(#{1,6})\s/);
@@ -38,9 +46,12 @@ function section(text,label,strictBoldBoundary=false) {
     // regardless of our legacy heading list. Chair sections retain their
     // distinct bold-title item handling.
     // Sonnet also emits numbered items as **1. Title.**; an item is NOT a new section.
-    const boldNumberedItem=/^\s*\*\*\s*\d+[.)]\s+/.test(lines[i]);
-    if(strictBoldBoundary && !boldNumberedItem && /^\s*\*\*[^*\n]+\*\*\s*:?\s*$/.test(lines[i]))break;
-    if(strictBoldBoundary && !boldNumberedItem && /^\s*\*\*[^*\n]+\*\*\s*:\s+\S/.test(lines[i]))break;
+    const boldNumberedItem=/^\s*\*\*\s*\d+[.)]\s+/.test(lines[i])||namedMetaItem(lines[i],label);
+    if(strictBoldBoundary && !boldNumberedItem && (/^\s*\*\*[^*\n]+\*\*\s*:?\s*$/.test(lines[i])||/^\s*\*\*[^*\n]+\*\*\s*:\s+\S/.test(lines[i]))){
+      const name=title(lines[i]).split(":")[0].trim();
+      if(diagnostics&&!SECTION_NAMES.has(name)&&name!=="coverage limitations")diagnostics.ambiguousBoundary=true;
+      break;
+    }
     body.push(lines[i]);
   }
   return body.join("\n").trim();
@@ -53,9 +64,10 @@ function unique(items) {
     seen.add(key);return true;
   });
 }
-function listEntries(block) {
+function listEntries(block,heading) {
   const lines=clean(block).split("\n");
   const numbered=lines.some(line=>/^\s*(?:\*\*\s*)?\d+[.)]\s+/.test(line));
+  const named=lines.some(line=>namedMetaItem(line,heading));
   const bulleted=!numbered&&lines.some(line=>/^\s*[-•]\s+/.test(line));
   const out=[];
   for(const original of lines){
@@ -64,7 +76,7 @@ function listEntries(block) {
     const number=/^\s*(?:\*\*\s*)?\d+[.)]\s+/.test(original);
     const topBullet=/^[-•]\s+/.test(original);
     const boldHeading=/^\*\*[^*]{3,}\*\*\s*[-—:]?/.test(t);
-    const startsNew=numbered?number:(bulleted?topBullet:boldHeading);
+    const startsNew=named?namedMetaItem(original,heading):numbered?number:(bulleted?topBullet:boldHeading);
     if(startsNew) {
       const entry=t.replace(/^(?:\*\*\s*)?\d+[.)]\s+|^[-•]\s+/,"").trim();
       out.push(entry);
@@ -81,9 +93,25 @@ export function extractChairItems(text,heading) {
   if(entries.length)return entries;
   return unique(block.split(/\n\s*\n/).map(stripMarkdown).filter(x=>x.length>15));
 }
+// A missing or ambiguous extraction is not evidence of absence.
+export function extractLogicalFindingState(text,heading) {
+  const diagnostics={found:false,ambiguousBoundary:false};
+  const block=section(text,heading,true,diagnostics);
+  const explicitNone=/^(?:[-•]\s*)?(?:none(?: detected| identified| found| reported)?|no (?:cross-domain )?(?:conflicts?|hidden assumptions?|reasoning gaps?|unresolved tensions?)(?: detected| identified| found| reported)?)\.?$/i.test(stripMarkdown(block));
+  const items=explicitNone?[]:listEntries(block,heading).filter(x=>!/^(sourced|inferred|speculative)\s+(conflicts?|assumptions?|gaps?|tensions?):?\s*$/i.test(x));
+  const numbers=block.split("\n").map(line=>namedMetaNumber(line,heading)).filter(n=>n!==null);
+  const numberedGap=numbers.some((n,i)=>n!==i+1);
+  const status=diagnostics.found&&!diagnostics.ambiguousBoundary&&!numberedGap
+    ?(explicitNone?"EXPLICIT_NONE":items.length?"EXTRACTED":"UNVERIFIED")
+    :"UNVERIFIED";
+  return {items,status};
+}
 export function extractLogicalFindings(text,heading) {
-  return listEntries(section(text,heading,true)).filter(x=>x.length>10
-    &&!/^(sourced|inferred|speculative)\s+(conflicts?|assumptions?|gaps?):?\s*$/i.test(x));
+  return extractLogicalFindingState(text,heading).items;
+}
+export function logicalFindingSummary(state){
+  if(!state||state.status==="UNVERIFIED")return (state?.items.length?state.items.length+" extracted; ":"")+"Extraction unverified — inspect full META";
+  return state.status==="EXPLICIT_NONE"?"Explicitly none reported":String(state.items.length);
 }
 export function extractAbsentPerspectiveSummary(text) {
   const block=section(text,"Whose Perspective Is Absent",true);

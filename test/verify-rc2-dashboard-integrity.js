@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { extractChairItems,extractLogicalFindings,extractAbsentPerspectiveSummary,buildDashboardFindings,buildDashboardLogicalFindings,dashboardFindingCount } from "../src/runtime/dashboard-integrity.js";
+import {metaSections,namedMetaFixture} from "./fixtures/rc2-meta-extraction.js";
+import { extractChairItems,extractLogicalFindings,extractLogicalFindingState,logicalFindingSummary,extractAbsentPerspectiveSummary,buildDashboardFindings,buildDashboardLogicalFindings,dashboardFindingCount } from "../src/runtime/dashboard-integrity.js";
 
 // Entirely invented synthetic fixtures. Never historical RC1 case text.
 const chair=[
@@ -290,7 +291,7 @@ assert.deepEqual(extractLogicalFindings("**Reasoning Gaps**\n**Coverage Limitati
 // A future refactor must not silently restore the legacy counting path.
 const dashboardSource=fs.readFileSync("App_FINAL.jsx","utf8");
 for(const heading of ["Cross-Domain Conflicts","Hidden Assumptions","Reasoning Gaps","Unresolved Tensions"]){
-  assert.match(dashboardSource,new RegExp("extractLogicalFindings\\(metaText,\\s*\""+heading+"\"\\)"),heading+" uses the new parser");
+  assert.match(dashboardSource,new RegExp("extractLogicalFindingState\\(metaText,\\s*\""+heading+"\"\\)"),heading+" uses the new parser");
 }
 assert.doesNotMatch(dashboardSource,/if\s*\(\s*!gaps\.length\s*\)\s*gaps\s*=\s*extractBulletLines/);
 assert.doesNotMatch(dashboardSource,/if\s*\(\s*!tensions\.length\s*\)\s*tensions\s*=/);
@@ -450,3 +451,23 @@ assert.match(flagNegative[0].text,/colon:/);
 assert.match(flagNegative[0].text,/--- within text/);
 
 console.log("RC2 dashboard integrity: PASS");
+
+// R01: title-numbered findings, nested support, explicit absence, and fail-visible extraction.
+for(const [heading,prefix,count] of metaSections){
+  const state=extractLogicalFindingState(namedMetaFixture,heading);
+  assert.equal(state.status,"EXTRACTED",heading);
+  assert.equal(state.items.length,count,heading);
+  state.items.forEach((item,i)=>{assert.match(item,new RegExp(prefix+" "+(i+1)));assert.match(item,new RegExp("Supporting detail "+(i+1)));});
+  assert.equal(extractLogicalFindingState("**"+heading+"**\nNone detected",heading).status,"EXPLICIT_NONE");
+  for(const unknown of ["","**"+heading+"**","**"+heading+"**\nUnrecognised prose","**"+heading+"**\n**Unknown heading**\nAn invented observation"]){
+    const result=extractLogicalFindingState(unknown,heading);
+    assert.equal(result.status,"UNVERIFIED");
+    assert.match(logicalFindingSummary(result),/inspect full META/);
+  }
+  const missing=extractLogicalFindingState(namedMetaFixture.replace("**"+heading+"**","**Unrecognised section name**"),heading);
+  assert.equal(missing.status,"UNVERIFIED");
+  const gap=extractLogicalFindingState("**"+heading+"**\n**"+prefix+" 1 — Invented first item**\nFirst detail.\n**"+prefix+" 3 — Invented third item**\nThird detail.",heading);
+  assert.equal(gap.items.length,2);assert.equal(gap.status,"UNVERIFIED");
+}
+assert.match(dashboardSource,/logicalFindingSummary\(d\.metaFindings\.conflicts\)/);
+assert.match(dashboardSource,/\["REASONING GAPS","gaps"\],\["UNRESOLVED TENSIONS","tensions"\]/);
