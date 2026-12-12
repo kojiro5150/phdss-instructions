@@ -186,6 +186,32 @@ await check("E07 conservative trigger evidence and fixed primary reason",async f
   assert.deepStrictEqual(shouldRunStressTest("FULL","emergency",[{output:directorOutput("HALT")}],"high tension","WEAK","SIGNIFICANT GAPS","capacity gap"),{run:true,reason:"FULL mode — stress test always runs"});
 });
 
+await check("E08 restores lexical substring sensitivity and tolerates Director Markdown prefixes",async function(){
+  for(const mode of ["CORE","CHAIR_SPECIFIED"]){
+    const trigger=(directors=[],ep="",probe="",surface="",reality="",decision="neutral")=>shouldRunStressTest(mode,decision,directors.map(output=>({output})),surface,ep,probe,reality);
+    // All five reviewer cases; exact qualified reasons, not confirmed findings.
+    assert.deepStrictEqual(trigger([],"","","**Fragility Hotspots**"),{run:true,reason:"Lexical Surface Map cue: 'Fragility Hotspot' (polarity and meaning unverified)"});
+    assert.deepStrictEqual(trigger([],"","","high tensions"),{run:true,reason:"Lexical Surface Map cue: 'high tension' (polarity and meaning unverified)"});
+    assert.deepStrictEqual(trigger([],"weakness"),{run:true,reason:"Lexical Epistemic cue: 'weak' (polarity and meaning unverified)"});
+    assert.deepStrictEqual(trigger(["- **Recommendation Signal**: halt"]),{run:true,reason:"Ambiguous Director signal-field cue: 'halt' (not a confirmed directional signal)"});
+    assert.deepStrictEqual(trigger(["> **Recommendation Signal**: HALT (pending)"]),{run:true,reason:"Ambiguous Director signal-field cue: 'HALT' (not a confirmed directional signal)"});
+    // Reality Anchor substring sensitivity and ordinary Markdown variants.
+    assert.deepStrictEqual(trigger([],"","","","capacity gaps"),{run:true,reason:"Lexical Reality Anchor cue: 'capacity gap' (polarity and meaning unverified)"});
+    for(const output of ["* **Recommendation Signal**: caution (pending)","+ Recommendation Signal (final): halt","1. **Recommendation Signal**: halt","> - **Recommendation Signal**: halt","> **Recommendation Signal**\n> halt"]){
+      assert.match(trigger([output]).reason,/^Ambiguous Director signal-field cue/);
+    }
+    // Negative controls and unchanged evidence classes / precedence.
+    for(const output of ["- **Recommendation Signal**: proceed","> **Recommendation Signal**: PROCEED (pending)","Narrative mentions Recommendation Signal: halt","[Director failed: timeout]\n- **Recommendation Signal**: halt","- **Recommendation Signal**: halting"]){
+      assert.deepStrictEqual(trigger([output]),{run:false,reason:"No stress triggers detected"});
+    }
+    assert.deepStrictEqual(trigger([directorOutput("CAUTION")]),{run:false,reason:"No stress triggers detected"});
+    assert.deepStrictEqual(trigger([],"> **Epistemic Health Score**: WEAK"),{run:true,reason:"Lexical Epistemic cue: 'WEAK' (polarity and meaning unverified)"});
+    assert.deepStrictEqual(trigger([],"","> **Probe Verdict**: SIGNIFICANT GAPS"),{run:true,reason:"Lexical Probe cue: 'SIGNIFICANT GAPS' (polarity and meaning unverified)"});
+    assert.deepStrictEqual(trigger([directorOutput("HALT"),"- **Recommendation Signal**: halt"],"weakness","","high tensions","capacity gaps","emergency"),{run:true,reason:"1 director(s) signalled HALT"});
+    assert.deepStrictEqual(trigger([],"","","no material disagreement","ready"),{run:false,reason:"No stress triggers detected"});
+  }
+});
+
 await check("E07 actual pipeline records named Probe primary reason unchanged",async function(){
   const config={...baseConfig(),decision:"Synthetic emergency governance decision"};
   const events=[];

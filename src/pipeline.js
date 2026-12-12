@@ -94,8 +94,11 @@ export function classifySessionGovernanceStatus(input) {
 // E07: named fields and lexical cues are deliberately different evidence classes.
 // Within categories: input order for Directors, first textual match for cues,
 // STRESS_KEYWORDS array order for decision text.
-function stressFieldValues(text,labelPattern) {
-  const lines=String(text||"").split(/\r?\n/);
+function stressFieldValues(text,labelPattern,allowMarkdownPrefix=false) {
+  // E08/G-2: tolerate ordinary Markdown markers only for conservative
+  // Director signal-field cues, not for confirmed named verdict parsing.
+  const lines=String(text||"").split(/\r?\n/).map(line=>allowMarkdownPrefix
+    ?line.replace(/^\s*(?:(?:>\s*|[-+*]\s+|\d+[.)]\s+))+/,""):line);
   const pattern=new RegExp("^\\s*(?:\\*\\*)?"+labelPattern+"(?:\\*\\*)?\\s*:?\\s*(?:\\*\\*)?\\s*(.*)$","i");
   const values=[];
   for(let i=0;i<lines.length;i++){
@@ -134,7 +137,7 @@ export function shouldRunStressTest(mode, decisionText, activeDirectorOutputs, s
   const classified=outputs.map(r=>({output:String(r?.output||""),state:classifyDirectorSignal(r?.output)}));
   for(const r of classified){
     if(r.state!=="UNDEFINED")continue;
-    const fields=stressFieldValues(r.output,"Recommendation Signal(?:\\s*\\([^\\r\\n)]*\\))?(?=\\s|:|\\*|$)");
+    const fields=stressFieldValues(r.output,"Recommendation Signal(?:\\s*\\([^\\r\\n)]*\\))?(?=\\s|:|\\*|$)",true);
     for(const field of fields){
       const cue=field.match(/\b(?:HALT|CAUTION)\b/i);
       if(cue)return run("Ambiguous Director signal-field cue: '"+cue[0]+"' (not a confirmed directional signal)");
@@ -150,10 +153,12 @@ export function shouldRunStressTest(mode, decisionText, activeDirectorOutputs, s
     }
   }
   for(const [source,output,pattern] of [
-    ["Epistemic",epistemicOut,/\b(?:WEAK|COMPROMISED)\b/i],
+    // E08/G-1: restore historical substring sensitivity for these three
+    // sources; lexical reasons do not assert a confirmed adverse finding.
+    ["Epistemic",epistemicOut,/(?:WEAK|COMPROMISED)/i],
     ["Probe",probeOut,/\b(?:SIGNIFICANT GAPS|CONCLUSION CHALLENGED)\b/i],
-    ["Surface Map",surfaceMapOut,/\b(?:high tension|highly contested|significant fragility|fragility hotspot)\b/i],
-    ["Reality Anchor",realityAnchorOut,/\b(?:capability mismatch|capacity gap|implementation gap|not ready|insufficient capacity)\b/i]
+    ["Surface Map",surfaceMapOut,/(?:high tension|highly contested|significant fragility|fragility hotspot)/i],
+    ["Reality Anchor",realityAnchorOut,/(?:capability mismatch|capacity gap|implementation gap|not ready|insufficient capacity)/i]
   ]){
     const reason=stressLexicalReason(source,output,pattern);
     if(reason)return run(reason);
