@@ -89,6 +89,18 @@ Do not:
 - invent mitigations, kill switches, thresholds, metrics, or evidence not present
   in the source record.
 
+**EPISTEMIC STATUS PRESERVATION**
+
+Preserve the epistemic status of every substantive proposition throughout all narrative and structured output fields.
+
+Absence of supplied evidence, documentation or verification does not establish real-world absence or non-occurrence.
+
+Do not transform “not documented”, “not supplied”, “unconfirmed”, “unknown” or “not demonstrated” into assertions that an event, activity, consultation or condition did not occur or does not exist.
+
+Preserve conflicting evidence as conflicting. Agreement among Directors is not independent verification.
+
+Where the source record does not establish a proposition, retain that uncertainty explicitly.
+
 When describing consensus and dissensus, preserve uncertainty and disagreement.
 When comparing pathways, describe material differences without preference or
 ranking. When identifying what would clarify a tension, state the evidence or
