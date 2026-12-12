@@ -306,12 +306,35 @@ await check("D3 dominant signal survives deterministic compression and UI badge 
   assert.ok(sourceRegex,"actual UI Dominant Signal parser must exist");
   const badgeRegex=new RegExp(sourceRegex[1],"i");
   for (const signal of ["PROCEED","CAUTION","HALT","MIXED","UNKNOWN"]){
-    for (const format of ["**Dominant Signal**\n"+signal,"**Dominant Signal**: PRELIMINARY — "+signal]){
+    for (const format of ["**Dominant Signal**\n"+signal,"**Dominant Signal**: PRELIMINARY — "+signal,"**Dominant Signal**: PRELIMINARY "+signal+" (5/14 directors) — synthetic","**Dominant Signal**: PRELIMINARY ["+signal+"]\n(5/14 directors) — synthetic"]){
       const brief=JSON.parse(deterministicSynthesisBrief("Decision Surface Map",format,"synthetic D3 fallback"));
       assert.equal(brief.verdict_label,"Dominant Signal");
       assert.equal(brief.verdict,signal);
       assert.equal((format.match(badgeRegex)||[])[2],signal);
     }
+  }
+});
+
+await check("D3 neutral colour follows leading signal, not explanatory words",async function(){
+  const ui=fs.readFileSync("App_FINAL.jsx","utf8");
+  const start=ui.indexOf("function governanceVerdictColor(");
+  const end=ui.indexOf("\nfunction directorBriefToGovernanceRecord",start);
+  assert.ok(start>=0&&end>start);
+  const palette={PROCEED:"P",CAUTION:"C",HALT:"H"};
+  const colour=Function("GOVERNANCE_SIGNAL_COLORS","GOVERNANCE_NEUTRAL_COLOR",ui.slice(start,end)+"\nreturn governanceVerdictColor;")(palette,"N");
+  for(const signal of ["PROCEED","CAUTION","HALT","MIXED","UNKNOWN"]){
+    const expected=palette[signal]||"N";
+    assert.equal(colour("Dominant Signal",signal+" — 0 PROCEED / 0 CAUTION / 0 HALT"),expected);
+    assert.equal(colour("Dominant Signal","PRELIMINARY "+signal+" (5/14 directors) — HALT"),expected);
+  }
+  assert.equal(colour("Dominant Signal","No valid signal; HALT was mentioned"),"N");
+  const bs=ui.indexOf("function extractStatusBadge(");
+  const be=ui.indexOf("  return <span",bs);
+  assert.ok(bs>=0&&be>bs);
+  const badge=Function(ui.slice(bs,be)+"return {label,col,bg};\n}\nreturn extractStatusBadge;")();
+  for(const signal of ["MIXED","UNKNOWN"]){
+    const result=badge("**Dominant Signal**: PRELIMINARY "+signal+" (5/14 directors) — HALT","surfacemap");
+    assert.deepStrictEqual(result,{label:signal,col:"#64748B",bg:"#F1F5F9"});
   }
 });
 

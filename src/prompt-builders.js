@@ -222,17 +222,37 @@ export function epistemicAuditorSystem(analysisMode, activeDirectors, instructio
 }
 
 
-export function adversarialProbeSystem(dominantSignal, analysisMode, activeDirectors, instructions) {
+export function adversarialProbeSystem(dominantSignal, analysisMode, activeDirectors, instructions, signalTally) {
   var cov = buildCoveragePreamble(analysisMode, activeDirectors, DIRECTORS);
   var base = (instructions && instructions.probe)
     ? instructions.probe + "\n\n"
     : "You are the Adversarial Bias Probe for a Public Health Decision Stewardship Board.\n\nRespond in exactly this format:\n**The Strongest Counter-Argument**\n\n**What the Board Missed**\n\n**Whose Perspective Is Absent**\n\n**Where AI Limitation Is Most Visible**\n\n**Coverage-Induced Blind Spots**\n\n**Probe Verdict**: [BOARD REASONING SOUND / SIGNIFICANT GAPS / CONCLUSION CHALLENGED]\nOne paragraph.\n\n";
-  const aggregateCompatibility = dominantSignal === "MIXED"
-    ? "\n\nD3 RUNTIME SIGNAL CONTRACT: MIXED means a positive tie for highest valid signal count. There is no unique direction to oppose. Challenge the strongest assumptions supporting each tied pathway, examine counterfactuals in both directions, and preserve unresolved disagreement. Do not manufacture a majority or choose an institutional decision."
-    : dominantSignal === "UNKNOWN"
-      ? "\n\nD3 RUNTIME SIGNAL CONTRACT: UNKNOWN means zero valid parsed Director signals. Do not infer a direction, treat it as CAUTION, or manufacture a consensus. Examine missing or unusable analytical coverage and the consequences of drawing conclusions from it; preserve the human decision boundary."
-      : "";
-  return base + cov + "\n\nThe Board's dominant signal is: "+dominantSignal+aggregateCompatibility;
+  // The authoritative tally, not compressed brief signals, determines the challenge.
+  // Draft bridge only: immutable instruction alignment is separately governed.
+  const values = signalTally ? [["PROCEED",signalTally.proceed],["CAUTION",signalTally.caution],["HALT",signalTally.halt]] : [];
+  const max = values.length ? Math.max(...values.map(pair=>pair[1])) : 0;
+  const leaders = max > 0 ? values.filter(pair=>pair[1]===max).map(pair=>pair[0]) : [];
+  const countNote = signalTally
+    ? "\n\nAUTHORITATIVE SIGNAL COUNTS: "+values.map(pair=>pair[1]+" "+pair[0]).join(" / ")+" / "+signalTally.notApplicable+" NOT APPLICABLE / "+signalTally.undefinedCount+" UNDEFINED. Total directors: "+signalTally.total+". HIGHEST VALID SIGNAL SET: "+(leaders.join(", ")||"NONE")+". Use these counts and set, not reconstructed compressed brief signals."
+    : "";
+  let aggregateCompatibility = "";
+  if (dominantSignal === "MIXED") {
+    const challenge = leaders.length === 2 && leaders.includes("CAUTION") && leaders.includes("HALT")
+      ? "Examine harms of inaction and distinguish conditional action from rejection."
+      : leaders.length === 3
+        ? "Examine all competing pathways, including harms of action and inaction, and challenge the strongest assumptions supporting each tied pathway."
+        : leaders.length === 2
+          ? "Challenge the strongest assumptions supporting each tied pathway, including harms of action and inaction."
+          : "Authoritative tied set unavailable: do not infer its direction from compressed briefs; examine the uncertainty and missing distribution.";
+    aggregateCompatibility = "\n\nD3 RUNTIME SIGNAL CONTRACT: MIXED means a positive tie for highest valid signal count. "+challenge+" Preserve unresolved disagreement. Do not manufacture a majority or choose an institutional decision.";
+  } else if (dominantSignal === "UNKNOWN") {
+    aggregateCompatibility = "\n\nD3 RUNTIME SIGNAL CONTRACT: UNKNOWN means zero valid parsed Director signals. Do not infer a direction, treat it as CAUTION, or manufacture a consensus. Examine missing or unusable analytical coverage and the consequences of drawing conclusions from it; preserve the human decision boundary.";
+  } else if (signalTally && dominantSignal === "PROCEED") {
+    aggregateCompatibility = "\n\nD3 RUNTIME SIGNAL CONTRACT: Examine risks of proceeding; do not treat the plurality as an institutional decision.";
+  } else if (signalTally && (dominantSignal === "CAUTION" || dominantSignal === "HALT")) {
+    aggregateCompatibility = "\n\nD3 RUNTIME SIGNAL CONTRACT: Examine harms of inaction; do not treat the plurality as an institutional decision.";
+  }
+  return base + cov + "\n\nThe Board's dominant signal is: "+dominantSignal+countNote+aggregateCompatibility;
 }
 
 

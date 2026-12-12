@@ -742,7 +742,7 @@ export async function runGovernancePipeline(config,runtime,emit) {
     try {
       stageEmitter(emit,"probe",true);
       var dominantSignal=signalTally.dominant;
-      var probePrompt=adversarialProbeSystem(dominantSignal,config.analysisMode,activeDir,config.instructions);
+      var probePrompt=adversarialProbeSystem(dominantSignal,config.analysisMode,activeDir,config.instructions,signalTally);
       var probeUser="Decision: "+config.decision+"\n\nAll Director Governance Briefs:\n"+briefSummary+"\n\nMETA-AUTHOR Synthesis:\n"+state.metaOut+"\n\nReality Anchor:\n"+state.realityAnchorOut;
       await beginProvenance("adversarial_probe","synthesis",null,probePrompt+authorityBoundaryPrompt("adversarial_probe"),probeUser,false);
       var probeResult=await runGovernedWithRaw("adversarial_probe",probePrompt,probeUser,config.autoContinue);

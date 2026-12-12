@@ -147,7 +147,7 @@ export function synthesisBriefSystem(moduleLabel) {
 
 export function deterministicSynthesisBrief(moduleLabel,fullOutput,reason) {
   var verdictLabel=SYNTHESIS_VERDICT_FIELDS[moduleLabel]||"Verdict",verdict="";
-  if(verdictLabel==="Dominant Signal") verdict=safeMatch(fullOutput,/\*\*Dominant Signal\*\*[^A-Z\n]*\n?\s*\[?(?:PRELIMINARY[^—\n]*—\s*)?(PROCEED|CAUTION|HALT|MIXED|UNKNOWN)\b/i,1)||"";
+  if(verdictLabel==="Dominant Signal") verdict=safeMatch(fullOutput,/\*\*Dominant Signal\*\*[^A-Z\n]*\n?\s*\[?(?:PRELIMINARY(?:[ \t]*[—-])?[ \t]+)?\[?(PROCEED|CAUTION|HALT|MIXED|UNKNOWN)\b/i,1)||"";
   else if(verdictLabel==="Epistemic Health Score") verdict=safeMatch(fullOutput,/\*\*Epistemic Health Score\*\*:?\s*(STRONG|ADEQUATE|WEAK|COMPROMISED)/i,1)||"";
   else if(verdictLabel==="Integration Signal") verdict=safeMatch(fullOutput,/\*\*Integration Signal\*\*:?\s*\*{0,2}(HIGH|MEDIUM|LOW)\*{0,2}/i,1)||"";
   else if(verdictLabel==="Operational Confidence") verdict=safeMatch(fullOutput,/\*\*Operational Confidence\*\*:?\s*\*{0,2}(HIGH|MEDIUM|LOW)\*{0,2}/i,1)||"";

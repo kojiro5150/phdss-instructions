@@ -11,7 +11,8 @@
       "input": { "proceed": 4, "caution": 1, "halt": 4 },
       "observed": "PROCEED",
       "expected_after_d3": "MIXED",
-      "note": "Historical open tie-semantics policy question; behaviour preserved by #90. D3 changes prospective aggregate semantics."
+      "note": "Open tie-semantics policy question; behaviour preserved by #90.",
+      "d3_note": "Historical observation retained; D3 changes prospective aggregate semantics."
     },
     {
       "id": "L18-NO-SIGNAL",
@@ -20,7 +21,8 @@
       "input": { "proceed": 0, "caution": 0, "halt": 0 },
       "observed": "CAUTION",
       "expected_after_d3": "UNKNOWN",
-      "note": "Historical baseline: 0 >= 0 satisfies the CAUTION branch; MIXED is unreachable. D3 changes prospective aggregate semantics."
+      "note": "0 >= 0 satisfies the CAUTION branch; MIXED is unreachable.",
+      "d3_note": "Historical observation retained; D3 changes prospective aggregate semantics."
     },
     {
       "id": "L19-RHETORICAL-DIRECTIVE",
@@ -102,7 +104,8 @@
       "input_signals": ["PROCEED", "PROCEED", "PROCEED", "PROCEED", "CAUTION", "HALT", "HALT", "HALT", "HALT"],
       "observed_dominant": "PROCEED",
       "expected_dominant_after_d3": "MIXED",
-      "note": "Historical baseline: a Board divided 4 to 4 is reported as PROCEED. D3 changes the aggregate; L-21 representation remains separately governed."
+      "note": "A Board divided 4 to 4 is reported with a single dominant word.",
+      "d3_note": "D3 changes the aggregate; L-21 representation remains separately governed."
     }
   ]
 }

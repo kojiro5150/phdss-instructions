@@ -443,6 +443,8 @@ The second is not a function of the first. A single HALT among thirteen Director
 
 **Transfer implication:** The dominant signal summarises a distribution; it is not a decision, a vote or a constraint assessment.
 
+**12 December 2026 — RC2-E01 draft / E01-7:** At baseline `4964804`, 4 PROCEED / 1 CAUTION / 4 HALT resolves to PROCEED as historically described above. Under approved D3, the E01 draft returns MIXED for that distribution; 12 PROCEED / 1 HALT still resolves to PROCEED. Neither distribution establishes constraint status. This does not resolve L-21's representation limitation or establish candidate readiness.
+
 ---
 
 ## L-22 — Adversarial Probe challenge direction is instructed, not enforced

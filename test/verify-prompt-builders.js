@@ -77,13 +77,48 @@ for (const mode of ["CORE","FULL","CHAIR_SPECIFIED"]) {
   assert.match(unknownSurface,/PROCEED \/ CAUTION \/ HALT \/ MIXED \/ UNKNOWN/);
   assert.match(unknownSurface,/zero valid parsed Director signals/);
   assert.match(unknownSurface,/do not infer missing signals/);
-  const mixedProbe=adversarialProbeSystem("MIXED",mode,active,instructions);
+  const tally=(proceed,caution,halt)=>({proceed,caution,halt,notApplicable:0,undefinedCount:0,total:proceed+caution+halt});
+  const mixedProbe=adversarialProbeSystem("MIXED",mode,active,instructions,tally(4,1,4));
+  const cautionHalt=adversarialProbeSystem("MIXED",mode,active,instructions,tally(0,2,2));
+  const proceedCaution=adversarialProbeSystem("MIXED",mode,active,instructions,tally(2,2,0));
+  const threeWay=adversarialProbeSystem("MIXED",mode,active,instructions,tally(2,2,2));
+  assert.match(cautionHalt,/HIGHEST VALID SIGNAL SET: CAUTION, HALT/);
+  assert.match(cautionHalt,/Examine harms of inaction and distinguish conditional action from rejection/);
+  assert.match(proceedCaution,/HIGHEST VALID SIGNAL SET: PROCEED, CAUTION/);
+  assert.match(proceedCaution,/each tied pathway/);
+  assert.match(threeWay,/Examine all competing pathways/);
+  assert.match(threeWay,/HIGHEST VALID SIGNAL SET: PROCEED, CAUTION, HALT/);
+  assert.match(adversarialProbeSystem("PROCEED",mode,active,instructions,tally(3,1,0)),/Examine risks of proceeding/);
+  for (const [signal,counts] of [["CAUTION",[0,3,1]],["HALT",[0,1,3]]]){
+    assert.match(adversarialProbeSystem(signal,mode,active,instructions,tally(...counts)),/Examine harms of inaction/);
+  }
   const unknownProbe=adversarialProbeSystem("UNKNOWN",mode,active,instructions);
-  assert.match(mixedProbe,/no unique direction to oppose/);
+  assert.match(mixedProbe,/HIGHEST VALID SIGNAL SET: PROCEED, HALT/);
   assert.match(mixedProbe,/each tied pathway/);
   assert.match(unknownProbe,/Do not infer a direction/);
   assert.match(unknownProbe,/preserve the human decision boundary/);
 }
+// E01-5: real pinned byte identities (Git blob hashes), not placeholder fixtures.
+// This is a known-conflict characterisation, not a claim of instruction alignment.
+// E02 must replace it with positive conflict-free pinned-byte checks.
+const {createHash}=await import("node:crypto");
+const pinnedFiles={surfacemap:"021502e300c2e8ac1b6914e31f16a627a038d682",probe:"a4224a3d145324c05b24f61fc7dcc19355b2295d"};
+const pinned={};
+for(const [key,expected] of Object.entries(pinnedFiles)){
+  const bytes=fs.readFileSync(key+".md");
+  const blob=createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex");
+  assert.equal(blob,expected,"baseline pinned bytes for "+key);
+  pinned[key]=bytes.toString("utf8").trim();
+}
+const knownUnknown=surfaceMapperSystem("FULL",active,pinned,"UNKNOWN");
+assert.ok(knownUnknown.includes("{ACTIVE_STRUCTURE}"));
+assert.match(knownUnknown,/PROCEED \/ CAUTION \/ HALT \/ MIXED\]/);
+assert.match(knownUnknown,/PROCEED \/ CAUTION \/ HALT \/ MIXED \/ UNKNOWN/);
+const knownProbe=adversarialProbeSystem("MIXED","FULL",active,pinned,{proceed:0,caution:2,halt:2,notApplicable:0,undefinedCount:0,total:4});
+assert.ok(knownProbe.includes("{DOMINANT_SIGNAL}"));
+assert.match(knownProbe,/HIGHEST VALID SIGNAL SET: CAUTION, HALT/);
+assert.match(knownProbe,/Examine harms of inaction and distinguish conditional action from rejection/);
+console.log("E01 pinned instruction conflicts characterised; E02 alignment still required.");
 assert.equal(
   buildCoverageNote("FULL",DIRECTORS,DIRECTORS),
   "Full coverage: all 13 directors invoked."

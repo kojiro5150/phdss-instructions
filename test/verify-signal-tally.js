@@ -37,6 +37,9 @@ await check("signal extraction",async function(){
 
 await check("D3 aggregate semantics (unique leader, all ties, zero)",async function(){
   assert.equal(dominantSignalFromCounts(0,0,0),"UNKNOWN");
+  for (const counts of [[NaN,2,1],[-1,0,0],[Infinity,0,0],[0.5,0,0],["2",0,0]]){
+    assert.equal(dominantSignalFromCounts(...counts),"UNKNOWN");
+  }
   assert.equal(dominantSignalFromCounts(3,1,1),"PROCEED");
   assert.equal(dominantSignalFromCounts(1,3,1),"CAUTION");
   assert.equal(dominantSignalFromCounts(1,1,3),"HALT");
@@ -154,8 +157,22 @@ await check("Surface Map and Probe receive the same dominant signal on a tie",as
   assert.equal(run.surface,"MIXED","Surface Map dominant");
   assert.equal(run.probe,run.surface,"Probe must be told the Surface Map's dominant signal");
   assert.equal(run.state.signalTally.dominant,"MIXED");
-  assert.match(run.prompts.adversarial_probe.system,/no unique direction to oppose/);
+  assert.match(run.prompts.adversarial_probe.system,/HIGHEST VALID SIGNAL SET: PROCEED, CAUTION/);
+  assert.match(run.prompts.adversarial_probe.system,/Challenge the strongest assumptions supporting each tied pathway/);
+  assert.ok(run.prompts.adversarial_probe.system.includes(run.state.signalTally.proceed+" PROCEED / "+run.state.signalTally.caution+" CAUTION / "+run.state.signalTally.halt+" HALT"));
   assert.equal(run.state.signalTally.proceed,run.state.signalTally.caution);
+});
+
+await check("CAUTION/HALT tie preserves the inaction challenge and authoritative counts",async function(){
+  const n=(await stageDominants(new Array(32).fill("CAUTION"))).directorCount;
+  const signals=Array.from({length:n},(_,i)=>i%2===0?"CAUTION":"HALT");
+  if(n%2===1) signals[n-1]="NOT APPLICABLE";
+  const run=await stageDominants(signals);
+  assert.equal(run.surface,"MIXED");
+  assert.equal(run.probe,"MIXED");
+  assert.match(run.prompts.adversarial_probe.system,/HIGHEST VALID SIGNAL SET: CAUTION, HALT/);
+  assert.match(run.prompts.adversarial_probe.system,/Examine harms of inaction and distinguish conditional action from rejection/);
+  assert.ok(run.prompts.adversarial_probe.system.includes("0 PROCEED / "+run.state.signalTally.caution+" CAUTION / "+run.state.signalTally.halt+" HALT"));
 });
 
 await check("Surface Map and Probe agree when no signal is parsed",async function(){
@@ -165,6 +182,7 @@ await check("Surface Map and Probe agree when no signal is parsed",async functio
   assert.equal(run.state.signalTally.dominant,"UNKNOWN");
   assert.match(run.prompts.surface_map.system,/zero valid parsed Director signals/);
   assert.match(run.prompts.adversarial_probe.system,/missing or unusable analytical coverage/);
+  assert.match(run.prompts.adversarial_probe.system,/HIGHEST VALID SIGNAL SET: NONE/);
 });
 
 if(failures.length){

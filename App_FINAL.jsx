@@ -1373,7 +1373,10 @@ function governanceVerdictColor(label,value){
   if(label==="Epistemic Health Score") return (v.indexOf("COMPROMISED")!==-1||v.indexOf("WEAK")!==-1)?GOVERNANCE_SIGNAL_COLORS.HALT:v.indexOf("ADEQUATE")!==-1?GOVERNANCE_SIGNAL_COLORS.CAUTION:v.indexOf("STRONG")!==-1?GOVERNANCE_SIGNAL_COLORS.PROCEED:GOVERNANCE_NEUTRAL_COLOR;
   if(label==="Probe Verdict") return v.indexOf("CONCLUSION CHALLENGED")!==-1?GOVERNANCE_SIGNAL_COLORS.HALT:v.indexOf("SIGNIFICANT GAPS")!==-1?GOVERNANCE_SIGNAL_COLORS.CAUTION:v.indexOf("SOUND")!==-1?GOVERNANCE_SIGNAL_COLORS.PROCEED:GOVERNANCE_NEUTRAL_COLOR;
   if(label==="Operational Confidence") return v.indexOf("LOW")!==-1?GOVERNANCE_SIGNAL_COLORS.HALT:v.indexOf("MEDIUM")!==-1?GOVERNANCE_SIGNAL_COLORS.CAUTION:v.indexOf("HIGH")!==-1?GOVERNANCE_SIGNAL_COLORS.PROCEED:GOVERNANCE_NEUTRAL_COLOR;
-  if(label==="Dominant Signal") return v.indexOf("HALT")!==-1?GOVERNANCE_SIGNAL_COLORS.HALT:v.indexOf("CAUTION")!==-1?GOVERNANCE_SIGNAL_COLORS.CAUTION:v.indexOf("PROCEED")!==-1?GOVERNANCE_SIGNAL_COLORS.PROCEED:GOVERNANCE_NEUTRAL_COLOR;
+  if(label==="Dominant Signal"){
+    var leading=v.match(/^\s*\[?(?:PRELIMINARY(?:[ \t]*[—-])?[ \t]+)?\[?(PROCEED|CAUTION|HALT|MIXED|UNKNOWN)\b/);
+    return leading&&GOVERNANCE_SIGNAL_COLORS[leading[1]]||GOVERNANCE_NEUTRAL_COLOR;
+  }
   if(label==="Decision Brief Status") return v.indexOf("PARTIAL EVIDENCE BASE")!==-1?{fg:"#B45309",bg:"#FFFBEB",border:"#B45309"}:v.indexOf("COMPLETE")!==-1?{fg:"#0369A1",bg:"#EFF6FF",border:"#0369A1"}:GOVERNANCE_NEUTRAL_COLOR;
   return GOVERNANCE_NEUTRAL_COLOR;
 }
@@ -1548,7 +1551,7 @@ function extractStatusBadge(content, type) {
     var m2 = text.match(/Integration Signal\*?\*?:?\s*\*{0,2}(HIGH|MEDIUM|LOW)\*{0,2}/i);
     if (m2) label = m2[1].toUpperCase();
   } else if (type === "surfacemap") {
-    var domM = text.match(/\*\*Dominant Signal\*\*[^A-Z\n]*\n?\s*\[?(PRELIMINARY[^—\n]*—\s*)?(PROCEED|CAUTION|HALT|MIXED|UNKNOWN)\b/i);
+    var domM = text.match(/\*\*Dominant Signal\*\*[^A-Z\n]*\n?\s*\[?(PRELIMINARY(?:[ \t]*[—-])?[ \t]+)?\[?(PROCEED|CAUTION|HALT|MIXED|UNKNOWN)\b/i);
     if (domM) label = domM[2].toUpperCase();
     else if (/high tension|highly contested/i.test(text)) label = "HIGH TENSION";
     else if (/low tension|minimal tension/i.test(text)) label = "LOW TENSION";
@@ -1571,7 +1574,7 @@ function extractStatusBadge(content, type) {
   if (!label) return null;
   if (label === "STRONG" || label === "SOUND" || label === "COMPLETE ✓" || label === "LOW TENSION" || label === "GROUNDED") { col="#059669"; bg="#D1FAE5"; }
   else if (label === "CONDITIONAL ✓") { col="#0891B2"; bg="#ECFEFF"; }
-  else if (label === "ADEQUATE" || label === "PARTIAL ⚠" || label === "CAUTION" || label === "MIXED" || label === "FRICTION ⚠") { col="#D97706"; bg="#FEF3C7"; }
+  else if (label === "ADEQUATE" || label === "PARTIAL ⚠" || label === "CAUTION" || label === "FRICTION ⚠") { col="#D97706"; bg="#FEF3C7"; }
   else if (label === "WEAK" || label === "REASONING GAPS" || label === "DEFER ⏸") { col="#DC2626"; bg="#FEE2E2"; }
   else if (label === "COMPROMISED" || label === "CHALLENGED" || label === "HALT ✗" || label === "HIGH TENSION" || label === "HALT") { col="#7C3AED"; bg="#EDE9FE"; }
   else if (/FRAGILITY/.test(label)) { var fnum=parseInt(label); col=fnum>=7?"#DC2626":fnum>=4?"#D97706":"#059669"; bg=fnum>=7?"#FEE2E2":fnum>=4?"#FEF3C7":"#D1FAE5"; }
