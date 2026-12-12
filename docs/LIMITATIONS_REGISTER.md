@@ -329,7 +329,7 @@ Housing-policy and geopolitical runs were used to examine structural transfer of
 ## L-18 — Dominant signal computed by divergent rules across synthesis stages
 
 **Classification:** Runtime integrity / deliberative-architecture consistency  
-**Status:** OPEN — D3 semantics and instruction-pin alignment implemented in the engineering history through E08 (`12cc5f4`); combined branch integration under INT-E01. Prior independent E01–E05 engineering acceptance reported; exact integrated-head review and eligible candidate evidence pending. Historical PR #90 consistency fix remains in main; RC2 engineering is not merged into main. Stress-trigger reliability remains L-20.
+**Status:** OPEN — D3 semantics and instruction-pin alignment implemented in the engineering history through E08 (`12cc5f4`); combined branch integration under INT-E01. Prior independent E01–E05 engineering acceptance reported; INT-R01 exact integrated-head review PASS; RC2 engineering merged via PR #101 at `3768db04f9f097cc86a4b9562f88e860c29dada4`. Historical PR #90 consistency fix remains in main; eligible candidate evidence pending. Stress-trigger reliability remains L-20.
 **Component:** `src/pipeline.js` (`runGovernancePipeline`, `shouldRunStressTest`)  
 **Discovered:** Architecture review of synthesis-stage inputs, 2 November 2026  
 **Evidence:** `src/pipeline.js` at `main` `db2aded`: Surface Map tally (around lines 600–607), Adversarial Probe tally (around lines 713–717), Comparator counts (around lines 797–799), stress trigger patterns (around lines 98–112)
@@ -400,7 +400,7 @@ This is distinct from L-01. L-01 concerns indirect adjudication without explicit
 ## L-20 — Stress-trigger reliability: negation and divergent signal extraction
 
 **Classification:** Runtime reliability defect (conditional-stage triggering)  
-**Status:** OPEN — E07 conservative trigger attribution and E08 lexical/Markdown corrections implemented in engineering history; G-1/G-2 supporting check reported, formal E08 verification reserved for INT-R01. Four known unexercised layouts deferred; eligible RC2 observation reopens disposition. Activation frequency remains excluded from evaluation; error rates unquantified.
+**Status:** OPEN — E07 conservative trigger attribution and E08 lexical/Markdown corrections implemented in engineering history; G-1/G-2 supporting check reported, formal E08 integration verification completed under INT-R01 PASS; engineering merged via PR #101 at `3768db04f9f097cc86a4b9562f88e860c29dada4`; eligible candidate evidence pending. Four known unexercised layouts deferred; eligible RC2 observation reopens disposition. Activation frequency remains excluded from evaluation; error rates unquantified.
 **Component:** `src/pipeline.js` (`shouldRunStressTest`, around lines 91–130)  
 **Discovered:** Independent source review and verification, 3 November 2026; extraction divergence first recorded under L-18  
 **Baseline:** `7649eb4`
@@ -712,7 +712,7 @@ The independent replay of RC1 established a specific consequential instance: **f
 ## L-31 — Director fallback can attribute a signal not expressed by the source
 
 **Classification:** Signal integrity / downstream deliberative reasoning.
-**Status:** OPEN — E03 six-state source-consistent fallback/brief contract and mismatch rejection implemented in engineering history; independent round-two and subsequent engineering review reported correction/acceptance. Exact integrated-head review and eligible candidate source-to-brief evidence pending. Historical B-only status superseded by D02.
+**Status:** OPEN — E03 six-state source-consistent fallback/brief contract and mismatch rejection implemented in engineering history; independent round-two and subsequent engineering review reported correction/acceptance. INT-R01 exact integrated-head review PASS; engineering merged via PR #101 at `3768db04f9f097cc86a4b9562f88e860c29dada4`; eligible candidate source-to-brief evidence pending. Historical B-only status superseded by D02.
 **Evidence:** `src/runtime/governance-compression.js` deterministicDirectorBrief at reviewed E01 head `225802bfaabfe4dd9295282fcab616a1554858c8` (also present at baseline `4964804`); `src/signal-tally.js`; `src/governance-record-contract.js`. Independent review E01-3, 12 December 2026.
 **Limitation:** Fallback assigns CAUTION when a valid Recommendation Signal is not matched; case-insensitive extraction also differs from the authoritative tally's extraction. The individual brief schema currently allows only PROCEED, CAUTION, HALT and FAILED. A brief may therefore convey a directional signal not supported by the authoritative tally or original analysis. A genuine failure, valid NOT APPLICABLE result and absence of a valid signal are not equivalent.
 **Consequence:** An UNKNOWN aggregate can coexist with directional CAUTION briefs supplied to the Surface Map and Probe. Downstream analysis may be influenced by an invented signal.
@@ -727,7 +727,7 @@ The independent replay of RC1 established a specific consequential instance: **f
 ## L-32 — Canonical PRELIMINARY Dominant Signal format can be lost in parsing
 
 **Classification:** Governance presentation and extraction integrity.
-**Status:** OPEN — canonical preliminary parsing correction implemented in engineering history; round-two reviewer reports canonical parsing passes, subsequent engineering review PASS. Exact integrated-head review and actual eligible candidate UI evidence remain outstanding.
+**Status:** OPEN — canonical preliminary parsing correction implemented in engineering history; round-two reviewer reports canonical parsing passes, subsequent engineering review PASS. INT-R01 exact integrated-head review PASS; engineering merged via PR #101 at `3768db04f9f097cc86a4b9562f88e860c29dada4`; actual eligible candidate UI evidence remains outstanding.
 **Evidence:** Pinned `surfacemap.md` at `22b662999e01462fc4008446885a38df2cf735ad`, lines 266–276; `src/runtime/governance-compression.js` deterministicSynthesisBrief and `App_FINAL.jsx` extractStatusBadge at `225802bfaabfe4dd9295282fcab616a1554858c8`. Independent review E01-4, 12 December 2026.
 **Limitation:** The canonical preliminary format places the signal before the Director coverage fraction and explanatory separator. Existing regexes expect a separator before the signal. The prior synthetic test only exercised the latter form.
 **Consequence:** A valid preliminary signal can disappear from the compressed Governance Brief and status display; partial coverage and aggregate state may be misrepresented.
@@ -744,7 +744,7 @@ Reviewer reports stricter E03 source classification differs from dashboard and s
 
 ## L-33 — Governance measurement and presentation integrity
 
-**Status:** OPEN — E06 revised measurement and presentation implemented in commit `5353392306966aa7090cb6e9b48d5e7f32683d6f`, retained at E08; independent E06 PASS reported at `2b4c2b6`. Exact integrated-head review, actual candidate browser verification and Criterion 7 determination pending.
+**Status:** OPEN — E06 revised measurement and presentation implemented in commit `5353392306966aa7090cb6e9b48d5e7f32683d6f`, retained at E08; independent E06 PASS reported at `2b4c2b6`. INT-R01 exact integrated-head review PASS; engineering merged via PR #101 at `3768db04f9f097cc86a4b9562f88e860c29dada4`; actual candidate browser verification and Criterion 7 determination pending.
 **Component:** `App_FINAL.jsx` dashboard and Markdown scorecard export.
 **Limitation:** Historical Active Dir. Fidelity counts completed but unusable signals as covered. An UNKNOWN aggregate could coexist with 100% fidelity and a HIGH governance heuristic. Near-zero directional coverage can also qualify. The historical Traceability Score adds points for Stress Test presence, coupling conservative activation to an apparently stronger governance rating.
 **Approved control:** Separate execution completeness (completed non-failed / active) and applicable directional coverage (valid / active minus explicit NOT APPLICABLE); both unrounded >=77% for HIGH. UNKNOWN is neutral NOT ASSESSABLE. Zero denominator is N/A, not 100%. Stage Completeness replaces Traceability Score: equally weighted presence of completed Director output, META and Chair, excluding Stress Test. HIGH needs all three and the existing epistemic restriction; MEDIUM >=50%, otherwise LOW, subject to UNKNOWN override. Report counts, denominator, aggregate, and unvalidated heuristic in dashboard/export.
@@ -796,3 +796,45 @@ Outstanding verification and update triggers before Gate A exit:
 **Protocol Authority review questions:** Are L-01–L-33 accurately characterised? Are there documented, evidenced omissions? Which open items are transfer blockers versus accepted limitations? Do not mark the register or Gate A exit COMPLETE before these questions are disposed of.
 
 **D03 (12 December 2026), L-20:** PA selected conservative remediation using authoritative confirmed counts, named-field verdicts and explicitly identified lexical/ambiguous cues, with fixed precedence and keywords eighth. Existing frequency exclusion retained; error rates unquantified. E07 implementation pending at documentation head. Original L-20 observations preserved. Expected L-33 and earlier register conflicts require separate integration authority.
+
+## D7 — Protocol Authority approved RC2 limitation treatments (12 December 2026)
+
+Recorded following PA approval by reference in the working session. This dated addendum does not close limitations, waive any of the seven criteria, establish validation or authorise execution. The original entries and dated histories are retained. See `GATE_A_RC2_CONSOLIDATED_PA_DECISION_RECORD_2026-12-12.md`.
+
+A = accepted with disclosure; B = remediated in code, pending applicable RC2 evidence (no disposition of validation outcome now); C = accepted with disclosure and applicable checks, existing decisions preserved; D = previous disposition preserved; E = individually approved. These are acceptance treatments for RC2 scope, not changes to the source status field. Every criterion remains unchanged; unexercised behaviours are not validated; missing/unverifiable evidence is BLOCKED. A confirmed material blocker returns to PA.
+
+| Entry | Group | Approved treatment / retained qualification |
+|---|---|---|
+| L-01 | C | Review indirect adjudication; detector silence is not assurance. |
+| L-02 | C | Verify participation against documented engagement before reliance; synthetic record only for RC2. |
+| L-03 | C | Review unsupported absence claims throughout Lived output. |
+| L-04 | C | Warning-only scanner; empty set does not establish compliance. |
+| L-05 | A | Review raw/final differences and truncation; semantic neutrality not assured. |
+| L-06 | A | Verify selected CORE set and output consistency. |
+| L-07 | E | Accepted historical deviation; disclose incomplete 1-of-5–8 prospective tranche; do not describe it as completed. |
+| L-08 | A | Refusal language is analytical, not a runtime veto. |
+| L-09 | A | Disclose uncaptured intermediate responses and asserted transform linkage; assess parity independently. |
+| L-10 | A | Fixed inclusion is not downstream veto or constraint enforcement. |
+| L-11 | A | Preserve F-9 source-verification disclosure/control; model agreement is not corroboration. |
+| L-12 | E | Defer operator-independent transfer only to Gate B; exact tagged reproducibility, settings, provenance and eligible capture/export remain mandatory. |
+| L-13 | E | Accept with disclosure; prohibit replay evidence for Criteria 5 and 6 and qualify affected historical attribution. |
+| L-14 | B | Pending eligible pin attribution, source-byte and runtime evidence; preserve source-confidence residuals. |
+| L-15 | E | Defer three-to-five-repeat field stability evaluation to Gate B or research; disclose no stability estimate. |
+| L-16 | E | Accept with disclosure for internal founder-operated RC2; retain independent Criterion 7 assessor; do not claim independent technical assurance. |
+| L-17 | A | Temporal layer outside current v3 capability. |
+| L-18 | B | D3 semantics and integrated code accepted; verify applicable tally, pin and downstream behaviour; preserve OPEN status. |
+| L-19 | C | Inspect rhetorical directives; detector punctuation exemption remains. |
+| L-20 | C | Preserve D03/E07/E08 and four deferred layouts; reopen on occurrence; no activation-frequency metric. |
+| L-21 | C | Preserve D4, full distribution, accessible dissent/constraint examination and Criterion 7 evidence; reopen if inadequate. |
+| L-22 | C | Check applicable challenge direction; presence of Probe does not demonstrate compliance. |
+| L-23 | E | Accepted historical evidence qualification; retain missing stage text, denominator, narrative tally and repeated-scenario caveats; no replayable or independent sample claim. |
+| L-24 | B | Verify complete ordinary UI-path bundle, inventory and negative controls; no console workaround. |
+| L-25 | B | Verify linked compression chain and omission/tamper controls against Advisory standard. |
+| L-26 | B | Inspect actual UI/export Chair conditions and trade-offs; no silent omissions. |
+| L-27 | B | Inspect logical dashboard item counts against source. |
+| L-28 | B | Inspect missing-perspective representation and guard-text exclusion. |
+| L-29 | B | Inspect all applicable list completeness and access; preserve retrospective-review sequencing deviation. |
+| L-30 | D | Retain D5 RC3 deferral and D6 fallback inventory, source hash and omission significance; BLOCKED if evidence missing, NOT EXERCISED if verified absence. |
+| L-31 | B | Verify original Director source signals versus selected briefs; no invented direction; conditional fallback evidence. |
+| L-32 | B | Verify canonical preliminary signal and coverage where exercised; UI/export consistency. |
+| L-33 | B | Verify revised coverage, Stage Completeness, UNKNOWN and heuristic presentation; not validated assurance. |
