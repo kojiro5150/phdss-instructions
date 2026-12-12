@@ -414,6 +414,9 @@ This is distinct from L-01. L-01 concerns indirect adjudication without explicit
 
 **Transfer implication:** A Stress Test's presence does not establish that its recorded trigger condition was met.
 
+
+**12 December 2026 — INT-D01, residual L-20 disposition:** E08 supporting reviewer check at `12cc5f4` reports G-1/G-2 fixed, clean lockfile install/validation/build, and four residual layouts that can activate the historical detector but fail to activate the revised conservative detector: mid-line bold risk marker; bulleted bold risk marker; prefixed label (e.g. Final Recommendation Signal); Recommendation Signal embedded within a sentence. Reviewer reports none in 13 Director outputs examined (2,794 lines); not evidence of rarity or future absence. **Known and unexercised in reviewed corpus; engineering deferred (PA 85% confidence).** Reopen if eligible RC2 outputs contain any such layout; assess actual activation consequences and return to PA. Formal E08 verification remains reserved for the bounded integration review (90% confidence). No limitation closure, no validated sensitivity claim.
+
 ---
 
 ## L-21 — Dominant-signal compression can conceal material disagreement
