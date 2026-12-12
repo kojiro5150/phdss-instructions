@@ -26,7 +26,7 @@ Successor readiness checklist after PA-approved engineering closure (Option 1, 9
 
 - [ ] 7. Reconfirm the already registered, unused fully synthetic fixture and exact hash (D9); preserve registration and retain eligibility checks.
 
-- [ ] 8. Reconfirm PA operator/assessor and independent Public Health Executive for Criterion 7 (D11), already confirmed before freeze; retain role-only record and private confirmation; complete offline procedural walkthrough without live model calls (D12); obtain separate first-run authority.
+- [ ] 8. Reconfirm PA operator/assessor; confirm independent Public Health Executive for Criterion 7 (D11) before successor freeze (nomination pending as at 12 December 2026); retain role-only record and private confirmation of eligibility, availability and willingness; reconfirm before live execution; complete offline procedural walkthrough without live model calls (D12); obtain separate first-run authority.
 
 **Criterion 5 — Deployment provenance and instruction pins**
 

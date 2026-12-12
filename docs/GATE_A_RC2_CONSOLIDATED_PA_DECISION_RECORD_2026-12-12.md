@@ -169,3 +169,16 @@ L-34 retains the observed false negative (“No consultation took place”) and 
 **Independent Criterion 7 assessor:** Public Health Executive, independent of PHDSS development; nomination pending. Confirm eligibility, availability and willingness privately, record by role only. This is an outstanding pre-freeze prerequisite under the latest PA direction, not evidence of completed assessment.
 
 **Successor path:** Obtain bounded documentary review and separate merge approval; preserve every non-documentary blob at the accepted engineering tree. Confirm assessor, reconcile actual hours, adopt successor protocol revision, obtain separate authority for protected annotated successor tag `rc2-gate-a.1` at the approved final post-documentation commit (protect against deletion and updates before creation). Repeat clean tagged install, all validation, build, independently verified four-pin/21-file Git/CDN comparisons, fixture and operational controls and offline walkthrough. Then seek separate authority for one eligible live run. Preserve prior candidate and rehearsal, and existing registered unused synthetic fixture. No criterion waiver. Gate A NOT READY.
+
+### D9 fixture registration reconciliation and final documentary correction (12 December 2026)
+
+**Authority for documentary correction, verbatim:** “PA approves the PR #104 final bounded documentary correction exactly as proposed. Confidence 99%. Authorise the two specified documentation amendments only. No merge, successor tagging, deployment or live execution authority.”
+
+**D9 historical registration:** The earlier working-session record on 12 December 2026 records PA confirmation of fully synthetic origin, not derived from a specific real case, followed by registration of `GATEA-AITRIAGE-001-v1.0.md` (fixture ID GATEA-AITRIAGE-001, version 1.0). Registration was recorded complete with a matching SHA-256. The fixture remains registered and unused for eligible live evaluation. This is a dated reconciliation of the earlier working-session record, not a newly invented verbatim D9 approval or fresh registration.
+
+- Registered fixture SHA-256: `e821cb4e1ac9dcd3dd290d77bfa16150bde02e09ef70cd134043b757b42b307a`.
+- Separately approved synthetic-data policy SHA-256: `d24baff959b852490a27499bc9482aa184c5496645b1a2e427eaacf79c773f2c`.
+
+These identify different artefacts. The fixture hash is recorded from the earlier registration; the restricted local fixture bytes have not been freshly rehashed for this documentary correction. Reconfirm exact fixture identity, hash, registration, eligibility and handling controls before eligible live-run authority. Do not substitute the predecessor rehearsal fixture or its outputs, or publish restricted artefacts in the repository.
+
+Readiness checklist item 8 corrected: independent Public Health Executive nomination remains pending; confirmation is required before successor freeze, with private eligibility, availability and willingness checks and a role-only repository record. All earlier PA authority quotations remain unchanged. Engineering remains CLOSED. Only these two documentary amendments authorised, with targeted independent verification and successful CI required at the amended head. No merge, successor tagging, deployment or live execution authority.
